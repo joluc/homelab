@@ -9,8 +9,8 @@ spec:
   interval: 60s
   module: http_2xx_3xx
   prober:
-    # Blackbox exporter service (chart default name/port) in this namespace.
-    url: prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    # Blackbox exporter service (chart names it <release>-prometheus-blackbox-exporter).
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
     path: /probe
   targets:
     staticConfig:
