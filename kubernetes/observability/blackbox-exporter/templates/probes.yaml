@@ -19,7 +19,6 @@ spec:
         - https://analytics.joluc.de
         - https://argocd.joluc.de
         - https://auth.joluc.de
-        - https://backstage.joluc.de
         - https://dns.joluc.de
         - https://docs.joluc.de
         - https://grafana.joluc.de

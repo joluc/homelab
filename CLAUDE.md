@@ -64,7 +64,6 @@ kubernetes/
 - **Tracing**: Jaeger (distributed tracing) + OpenSearch (trace storage)
 - **Profiling**: Pyroscope (continuous profiling)
 - **Logs**: OpenSearch (log aggregation and search)
-- **Developer Portal**: Backstage (service catalog)
 
 ### Data Layer
 - **Database**: PostgreSQL (shared, kubernetes/infrastructure/postgres)

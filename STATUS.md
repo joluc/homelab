@@ -33,9 +33,8 @@
 ## Known Issues
 
 ### Remaining Issues
-1. **Backstage**: CreateContainerConfigError - needs secret configuration
-2. **Openbao**: CreateContainerConfigError - needs openbao-db-creds secret
-3. **svclb-traefik**: Pending (traefik loadbalancer)
+1. **Openbao**: CreateContainerConfigError - needs openbao-db-creds secret
+2. **svclb-traefik**: Pending (traefik loadbalancer)
 
 ## Applications Status
 
