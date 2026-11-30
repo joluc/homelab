@@ -1,7 +1,10 @@
 ha:
   image:
     repository: ghcr.io/home-assistant/home-assistant
-    tag: "2026.11.3"
+    # Pinned to 2026.11.2: 2026.11.3 ships broken (zero-byte s6 startup scripts,
+    # upstream issue home-assistant/core#194433) and never starts. Hold here
+    # until a fixed release (2026.11.4+) is out, then let Renovate bump.
+    tag: "2026.11.2"
 
   ingress:
     enabled: true
@@ -180,17 +183,11 @@ ha:
 
   hostNetwork: true
 
-  # HA on a Raspberry Pi can take 1-3 minutes to start serving on 8123,
+  # HA on a Raspberry Pi can take a few minutes to start serving on 8123,
   # especially on a cold-image boot after an upgrade. Without a startupProbe the
   # default livenessProbe (no initialDelay) races the boot and kills the
-  # container, causing a restart loop. The startupProbe gives HA up to ~5 min
-  # (30 x 10s) to come up before liveness takes over.
-  # HA on a Raspberry Pi can take several minutes to start serving on 8123,
-  # especially on a cold-image boot after a version upgrade (integration load +
-  # config/DB migration). Observed: 2026.8 -> 2026.11 first boot exceeded 5 min
-  # on pi-01 and got killed once. Without a startupProbe the default
-  # livenessProbe (no initialDelay) races the boot and causes a restart loop.
-  # Give HA up to ~12 min (72 x 10s) to come up before liveness takes over.
+  # container, causing a restart loop. The startupProbe gives HA up to ~6 min
+  # (36 x 10s) to come up before liveness takes over.
   startupProbe:
     httpGet:
       path: /
@@ -198,7 +195,7 @@ ha:
       scheme: HTTP
     periodSeconds: 10
     timeoutSeconds: 3
-    failureThreshold: 72
+    failureThreshold: 36
     successThreshold: 1
 
   nodeSelector:
