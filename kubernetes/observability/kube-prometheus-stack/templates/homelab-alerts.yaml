@@ -248,3 +248,69 @@ spec:
             summary: "OpenSearch has no data nodes"
             description: |
               OpenSearch cluster reports zero data nodes. Ingestion and queries are offline.
+
+    # ----------------------------------------------------------------------
+    # Endpoint uptime (Uptime Kuma). Kuma probes every *.joluc.de service and
+    # exports monitor_status (1=up, 0=down) on /metrics. This turns those
+    # probes into Telegram alerts via the existing pipeline — the gap that let
+    # the Nov-2026 Tailscale outage run ~8 days unnoticed.
+    # ----------------------------------------------------------------------
+    # ----------------------------------------------------------------------
+    # Endpoint uptime (Blackbox Exporter). Blackbox runs on control-01 and
+    # probes every *.joluc.de service, exporting probe_success (1=up, 0=down).
+    # This turns those probes into Telegram alerts via the existing pipeline —
+    # the gap that let the Nov-2026 Tailscale outage run ~8 days unnoticed.
+    # Blackbox is pinned to control-01 so it keeps probing even when every Pi
+    # worker is NotReady. See docs/incident-2026-11-tailscale-subnet-router.md.
+    # ----------------------------------------------------------------------
+    - name: homelab-endpoints
+      interval: 30s
+      rules:
+        - alert: EndpointDown
+          expr: probe_success == 0
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Endpoint {{`{{ $labels.instance }}`}} is DOWN"
+            description: |
+              Blackbox probe to {{`{{ $labels.instance }}`}} has failed for 3m.
+              If many endpoints are down at once, suspect the Tailscale subnet
+              router (Express-7) or the cluster — see
+              docs/incident-2026-11-tailscale-subnet-router.md.
+
+        - alert: EndpointManyDown
+          expr: count(probe_success == 0) >= 5
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{`{{ $value }}`}} endpoints down at once — likely infra/mesh failure"
+            description: |
+              5+ *.joluc.de endpoints are failing their blackbox probe. This is the
+              signature of a shared failure: Tailscale subnet router (Express-7),
+              Traefik ingress, or the cluster — not a single-service outage.
+              Runbook: docs/incident-2026-11-tailscale-subnet-router.md.
+
+        - alert: BlackboxProbesStale
+          expr: absent(probe_success)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Blackbox exporter is not reporting any probes"
+            description: |
+              Prometheus has received no probe_success from blackbox-exporter for 10m.
+              The exporter (on control-01) or its Probe config may be broken —
+              endpoint alerting is blind until this is fixed.
+
+        - alert: EndpointCertExpiringSoon
+          expr: (last_over_time(probe_ssl_earliest_cert_expiry[10m]) - time()) / 86400 < 14
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "TLS cert for {{`{{ $labels.instance }}`}} expires in <14 days"
+            description: |
+              The certificate served by {{`{{ $labels.instance }}`}} expires in
+              {{`{{ $value | printf \"%.0f\" }}`}} days. Check cert renewal (Caddy on the gateway).

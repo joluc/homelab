@@ -64,7 +64,6 @@ kubernetes/
 - **Tracing**: Jaeger (distributed tracing) + OpenSearch (trace storage)
 - **Profiling**: Pyroscope (continuous profiling)
 - **Logs**: OpenSearch (log aggregation and search)
-- **Developer Portal**: Backstage (service catalog)
 
 ### Data Layer
 - **Database**: PostgreSQL (shared, kubernetes/infrastructure/postgres)
@@ -201,6 +200,11 @@ kubectl get pods -A | grep service-name
 - VXLAN overlay runs over Tailscale mesh (`flannel-iface: tailscale0`)
 - Control plane `node-ip: 100.97.29.99` (Tailscale IP, not public IP)
 - Required so VXLAN tunnels route through Tailscale instead of public internet
+
+### Tailscale Topology (critical SPoF)
+- **The Pi workers do NOT run Tailscale.** The UniFi **Express-7 gateway** (`192.168.1.1`, Tailscale IP `100.106.47.19`) is the **subnet router**, advertising `192.168.1.0/24` into the tailnet. All worker→control-plane connectivity depends on this one box's Tailscale tunnel.
+- If Express-7's Tailscale tunnel wedges, every worker loses the control plane (`100.97.29.99` becomes unroutable) and goes NotReady — even though the Pis, LAN, and control plane are all individually healthy. "All workers down at once, control plane fine" → suspect Express-7 / Tailscale first.
+- Liveness test for the subnet router: from control-01, `ping 100.106.47.19`. Console "Connected" status is NOT proof the data plane works. See `docs/incident-2026-11-tailscale-subnet-router.md` for the full recovery runbook.
 
 ### Storage Strategy
 - **Local volumes**: `local-path` StorageClass for most services

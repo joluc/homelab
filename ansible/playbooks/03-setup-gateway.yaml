@@ -14,7 +14,6 @@
       - app
       - argocd
       - auth
-      - backstage
       - dash
       - dns
       - docs
