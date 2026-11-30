@@ -27,6 +27,7 @@
       - movies
       - n8n
       - { name: nas,           upstream: "192.168.1.102:5000" }
+      - nextcloud
       - notes
       - opensearch
       - perses
@@ -35,10 +36,14 @@
       - preview
       - prometheus
       - pyroscope
+      - secrets
       - sentry
       - specter
       - spliit
       - status
+      - thanos
+      - thanos-api
+      - thanos-receive
       - unifi
       - vault
       - wol
