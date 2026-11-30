@@ -19,6 +19,152 @@ ha:
       - 100.64.0.0/10
       - 192.168.1.0/24
 
+    # Override the subchart default to register a YAML-mode dashboard ("Zuhause")
+    # alongside the existing storage-mode dashboards. Mirrors the upstream default
+    # (default_config, prometheus, http/trusted_proxies, frontend themes,
+    # automation/script/scene includes) and adds the lovelace block.
+    templateConfig: |-
+      # Loads default set of integrations. Do not remove.
+      default_config:
+
+      {{- if .Values.serviceMonitor.enabled }}
+      prometheus:
+      {{- end }}
+
+      {{- if or .Values.ingress.enabled .Values.ingress.external .Values.httpRoute.enabled }}
+      http:
+        use_x_forwarded_for: true
+        trusted_proxies:
+          {{- range .Values.configuration.trusted_proxies }}
+          - {{ . }}
+          {{- end }}
+      {{- end}}
+      # Load frontend themes from the themes folder
+      frontend:
+        themes: !include_dir_merge_named themes
+
+      automation: !include automations.yaml
+      script: !include scripts.yaml
+      scene: !include scenes.yaml
+
+      # iPhone room-control dashboard (one tab per room). YAML-mode dashboard,
+      # coexists with the storage-mode UI. See docs spec 2026-11-30.
+      lovelace:
+        dashboards:
+          ui-rooms:
+            mode: yaml
+            filename: ui-rooms.yaml
+            title: Zuhause
+            icon: mdi:home
+            show_in_sidebar: true
+
+    # Override the subchart default init script to (1) preserve the upstream
+    # bootstrap behavior and (2) non-destructively provision the room dashboard.
+    initScript: |-
+      #!/bin/bash
+      set -e
+
+      # Check if the configuration file exists
+      if [ ! -f /config/configuration.yaml ]; then
+        echo "Configuration file not found, creating a new one"
+        cp /config-templates/configuration.yaml /config/configuration.yaml
+      fi
+
+      # Ensure the lovelace YAML-dashboard block is present in the live config.
+      # Append only if missing, never rewrite (non-destructive, no forceInit).
+      if ! grep -q "ui-rooms.yaml" /config/configuration.yaml; then
+        echo "Adding lovelace ui-rooms dashboard block to configuration.yaml"
+        cat >> /config/configuration.yaml <<'EOF'
+
+      lovelace:
+        dashboards:
+          ui-rooms:
+            mode: yaml
+            filename: ui-rooms.yaml
+            title: Zuhause
+            icon: mdi:home
+            show_in_sidebar: true
+      EOF
+      fi
+
+      # (Re)generate the room-control dashboard from git on every start.
+      # Safe to overwrite: this file is generated, not user-edited.
+      echo "Writing /config/ui-rooms.yaml"
+      cat > /config/ui-rooms.yaml <<'EOF'
+      title: Zuhause
+      views:
+        - title: Wohnküche
+          icon: mdi:stove
+          cards:
+            - type: thermostat
+              entity: climate.wohnkuche
+            - type: entities
+              title: Licht
+              entities:
+                - light.wohnkuche
+                - light.kuchenlampe
+                - light.kuchenleiste
+                - light.industrielampe
+                - light.glasschrank
+                - light.stehlampe
+        - title: Schlafzimmer
+          icon: mdi:bed
+          cards:
+            - type: thermostat
+              entity: climate.schlafzimmer
+            - type: entities
+              title: Licht
+              entities:
+                - light.schlafzimmer
+                - light.bettlampe
+                - light.iris
+                - light.schreibtischlampe
+        - title: Arbeitszimmer
+          icon: mdi:desk
+          cards:
+            - type: thermostat
+              entity: climate.arbeitszimmer
+            - type: entities
+              title: Licht
+              entities:
+                - light.schreibtisch
+                - light.stehlampe_2
+                - light.play_1
+                - light.play_2
+        - title: Bad
+          icon: mdi:shower
+          cards:
+            - type: thermostat
+              entity: climate.bad
+        - title: Flur
+          icon: mdi:door
+          cards:
+            - type: entities
+              title: Licht
+              entities:
+                - light.flur
+                - light.flur_2
+      EOF
+
+      # Check if the automations file exists
+      if [ ! -f /config/automations.yaml ]; then
+        echo "Automations file not found, creating a new one"
+        touch /config/automations.yaml
+        echo "[]" >> /config/automations.yaml
+      fi
+
+      # Check if the scripts file exists
+      if [ ! -f /config/scripts.yaml ]; then
+        echo "Scripts file not found, creating a new one"
+        touch /config/scripts.yaml
+      fi
+
+      # Check if the scenes file exists
+      if [ ! -f /config/scenes.yaml ]; then
+        echo "Scenes file not found, creating a new one"
+        touch /config/scenes.yaml
+      fi
+
   persistence:
     enabled: true
     storageClass: local-path
