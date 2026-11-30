@@ -180,5 +180,20 @@ ha:
 
   hostNetwork: true
 
+  # HA on a Raspberry Pi can take 1-3 minutes to start serving on 8123,
+  # especially on a cold-image boot after an upgrade. Without a startupProbe the
+  # default livenessProbe (no initialDelay) races the boot and kills the
+  # container, causing a restart loop. The startupProbe gives HA up to ~5 min
+  # (30 x 10s) to come up before liveness takes over.
+  startupProbe:
+    httpGet:
+      path: /
+      port: http
+      scheme: HTTP
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 30
+    successThreshold: 1
+
   nodeSelector:
     kubernetes.io/hostname: pi-01
