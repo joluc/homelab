@@ -185,6 +185,12 @@ ha:
   # default livenessProbe (no initialDelay) races the boot and kills the
   # container, causing a restart loop. The startupProbe gives HA up to ~5 min
   # (30 x 10s) to come up before liveness takes over.
+  # HA on a Raspberry Pi can take several minutes to start serving on 8123,
+  # especially on a cold-image boot after a version upgrade (integration load +
+  # config/DB migration). Observed: 2026.8 -> 2026.11 first boot exceeded 5 min
+  # on pi-01 and got killed once. Without a startupProbe the default
+  # livenessProbe (no initialDelay) races the boot and causes a restart loop.
+  # Give HA up to ~12 min (72 x 10s) to come up before liveness takes over.
   startupProbe:
     httpGet:
       path: /
@@ -192,7 +198,7 @@ ha:
       scheme: HTTP
     periodSeconds: 10
     timeoutSeconds: 3
-    failureThreshold: 30
+    failureThreshold: 72
     successThreshold: 1
 
   nodeSelector:
