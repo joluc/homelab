@@ -1,0 +1,47 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: joluc-endpoints
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  module: http_2xx_3xx
+  prober:
+    # Blackbox exporter service (chart default name/port) in this namespace.
+    url: prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://alertmanager.joluc.de
+        - https://analytics.joluc.de
+        - https://argocd.joluc.de
+        - https://auth.joluc.de
+        - https://backstage.joluc.de
+        - https://dns.joluc.de
+        - https://docs.joluc.de
+        - https://grafana.joluc.de
+        - https://ha.joluc.de
+        - https://home.joluc.de
+        - https://logs.joluc.de
+        # metrics-proxy serves no / route (404 by design); /healthz returns 200.
+        - https://metrics-proxy.joluc.de/healthz
+        - https://n8n.joluc.de
+        - https://nextcloud.joluc.de
+        - https://notes.joluc.de
+        - https://perses.joluc.de
+        - https://photos.joluc.de
+        - https://preview.joluc.de
+        - https://prometheus.joluc.de
+        - https://pyroscope.joluc.de
+        - https://secrets.joluc.de
+        # specter is a URL shortener — it only serves /s, / returns 404 by design.
+        - https://specter.joluc.de/s
+        - https://spliit.joluc.de
+        - https://thanos.joluc.de
+        - https://thanos-api.joluc.de
+        - https://thanos-receive.joluc.de
+      labels:
+        probed_by: blackbox-exporter

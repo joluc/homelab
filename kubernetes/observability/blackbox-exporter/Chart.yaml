@@ -1,0 +1,9 @@
+apiVersion: v2
+name: blackbox-exporter
+version: 1.0.0
+description: Prometheus Blackbox Exporter — HTTP/TCP/ICMP probes for *.joluc.de endpoints
+
+dependencies:
+  - name: prometheus-blackbox-exporter
+    version: 12.0.0
+    repository: https://prometheus-community.github.io/helm-charts
