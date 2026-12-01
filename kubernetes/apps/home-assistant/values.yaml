@@ -22,7 +22,7 @@ ha:
       - 100.64.0.0/10
       - 192.168.1.0/24
 
-    # Override the subchart default to register a YAML-mode dashboard ("Zuhause")
+    # Override the subchart default to register a YAML-mode dashboard ("Thüringen")
     # alongside the existing storage-mode dashboards. Mirrors the upstream default
     # (default_config, prometheus, http/trusted_proxies, frontend themes,
     # automation/script/scene includes) and adds the lovelace block.
@@ -57,7 +57,7 @@ ha:
           ui-rooms:
             mode: yaml
             filename: ui-rooms.yaml
-            title: Zuhause
+            title: Thüringen
             icon: mdi:home
             show_in_sidebar: true
 
@@ -84,7 +84,7 @@ ha:
           ui-rooms:
             mode: yaml
             filename: ui-rooms.yaml
-            title: Zuhause
+            title: Thüringen
             icon: mdi:home
             show_in_sidebar: true
       EOF
@@ -94,46 +94,109 @@ ha:
       # Safe to overwrite: this file is generated, not user-edited.
       echo "Writing /config/ui-rooms.yaml"
       cat > /config/ui-rooms.yaml <<'EOF'
-      title: Zuhause
+      title: Thüringen
       views:
         - title: Wohnküche
           icon: mdi:stove
           cards:
             - type: thermostat
               entity: climate.wohnkuche
-            - type: entities
-              title: Licht
-              entities:
-                - light.wohnkuche
-                - light.kuchenlampe
-                - light.kuchenleiste
-                - light.industrielampe
-                - light.glasschrank
-                - light.stehlampe
+            - type: tile
+              entity: light.wohnkuche
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.kuchenlampe
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.kuchenleiste
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.industrielampe
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.glasschrank
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.stehlampe
+              features:
+                - type: light-brightness
+            - type: horizontal-stack
+              cards:
+                - type: button
+                  name: Dimmed
+                  icon: mdi:brightness-5
+                  tap_action: { action: toggle }
+                  entity: scene.wohnkuche_dimmed
+                - type: button
+                  name: Hell
+                  icon: mdi:brightness-7
+                  tap_action: { action: toggle }
+                  entity: scene.wohnkuche_bright
+                - type: button
+                  name: Relax
+                  icon: mdi:sofa
+                  tap_action: { action: toggle }
+                  entity: scene.wohnkuche_relax
         - title: Schlafzimmer
           icon: mdi:bed
           cards:
             - type: thermostat
               entity: climate.schlafzimmer
-            - type: entities
-              title: Licht
-              entities:
-                - light.schlafzimmer
-                - light.bettlampe
-                - light.iris
-                - light.schreibtischlampe
+            - type: tile
+              entity: light.schlafzimmer
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.bettlampe
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.iris
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.schreibtischlampe
+              features:
+                - type: light-brightness
         - title: Arbeitszimmer
           icon: mdi:desk
           cards:
             - type: thermostat
               entity: climate.arbeitszimmer
-            - type: entities
-              title: Licht
-              entities:
-                - light.schreibtisch
-                - light.stehlampe_2
-                - light.play_1
-                - light.play_2
+            - type: tile
+              entity: light.schreibtisch
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.play_1
+              features:
+                - type: light-brightness
+            - type: tile
+              entity: light.play_2
+              features:
+                - type: light-brightness
+            - type: horizontal-stack
+              cards:
+                - type: button
+                  name: Konzentriert
+                  icon: mdi:brain
+                  tap_action: { action: toggle }
+                  entity: scene.schreibtisch_concentrate
+                - type: button
+                  name: Lesen
+                  icon: mdi:book-open-variant
+                  tap_action: { action: toggle }
+                  entity: scene.schreibtisch_read
+                - type: button
+                  name: Relax
+                  icon: mdi:sofa
+                  tap_action: { action: toggle }
+                  entity: scene.schreibtisch_relax
         - title: Bad
           icon: mdi:shower
           cards:
@@ -142,11 +205,27 @@ ha:
         - title: Flur
           icon: mdi:door
           cards:
-            - type: entities
-              title: Licht
-              entities:
-                - light.flur
-                - light.flur_2
+            - type: tile
+              entity: light.flur
+              features:
+                - type: light-brightness
+            - type: horizontal-stack
+              cards:
+                - type: button
+                  name: Dimmed
+                  icon: mdi:brightness-5
+                  tap_action: { action: toggle }
+                  entity: scene.flur_dimmed
+                - type: button
+                  name: Hell
+                  icon: mdi:brightness-7
+                  tap_action: { action: toggle }
+                  entity: scene.flur_bright
+                - type: button
+                  name: Nachtlicht
+                  icon: mdi:weather-night
+                  tap_action: { action: toggle }
+                  entity: scene.flur_nightlight
       EOF
 
       # Check if the automations file exists

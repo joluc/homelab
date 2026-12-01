@@ -46,16 +46,32 @@ cluster:
 
     nodePools:
       - component: nodes
-        # Scaled to 1 after pi-05 went NotReady 2026-10-25 and nodes-1 PV on
-        # control-01 ballooned to 619 GB, triggering disk-pressure eviction
-        # of Postgres and other control-plane workloads. Bring back to 2 only
-        # when a second durable data node is available.
-        replicas: 1
+        # 2 data nodes pinned to pi-01 (Pi 5 SSD) + control-01 (amd64); required
+        # anti-affinity splits them across hosts. Other Pis are too small (SD).
+        # Was 1 after a 619 GB balloon on 2026-10-25: cause was stalled ISM, not
+        # node count. Logs stream is replicas:0, so it never double-stores.
+        replicas: 2
         diskSize: "200Gi"
         roles:
           - "cluster_manager"
           - "data"
           - "ingest"
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: kubernetes.io/hostname
+                      operator: In
+                      values:
+                        - pi-01
+                        - control-01
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    opensearch.org/opensearch-cluster: opensearch
+                topologyKey: kubernetes.io/hostname
         resources:
           requests:
             memory: "2Gi"
