@@ -1,6 +1,6 @@
 image:
   repository: adguard/adguardhome
-  tag: v0.107.80
+  tag: v1.0.1
 
 ingress:
   enabled: true
