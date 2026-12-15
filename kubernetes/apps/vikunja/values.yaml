@@ -26,6 +26,30 @@ vikunja:
         cpu: 500m
         memory: 256Mi
 
+    # The chart hardcodes a 1s liveness probe with no startup probe, which kills
+    # the pod mid-migration on first boot / big upgrades. Migrate first here.
+    initContainers:
+      migrate:
+        image: vikunja/vikunja:2.8.0
+        args: ["migrate"]
+        envFrom:
+          - secretRef:
+              name: vikunja-secrets
+        env:
+          - name: VIKUNJA_DATABASE_TYPE
+            value: postgres
+        volumeMounts:
+          - name: config
+            mountPath: /etc/vikunja/config.yml
+            subPath: config.yml
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 500m
+            memory: 256Mi
+
     envFrom:
       - secretRef:
           name: vikunja-secrets
