@@ -44,6 +44,7 @@
       - thanos
       - thanos-api
       - thanos-receive
+      - todo
       - unifi
       - vault
       - wol
