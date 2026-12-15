@@ -15,9 +15,6 @@ spec:
       # PodSpec requires a container; k8up keeps its own image/command/name
       containers:
         - name: k8up
-      # PodSpec requires a container; k8up keeps its own image/command/name
-      containers:
-        - name: k8up
 ---
 # PostgreSQL backup schedule
 apiVersion: k8up.io/v1
