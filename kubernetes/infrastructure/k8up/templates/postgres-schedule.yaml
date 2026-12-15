@@ -1,4 +1,18 @@
 ---
+# Pin postgres backup pods to control-01 (same node as postgres + API server).
+# The pg_dumpall output is streamed via the API server exec channel; from a Pi
+# that stream crosses the Tailscale subnet router and gets reset mid-transfer.
+apiVersion: k8up.io/v1
+kind: PodConfig
+metadata:
+  name: postgres-backup-pod
+  namespace: postgres
+spec:
+  template:
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: control-01
+---
 # PostgreSQL backup schedule
 apiVersion: k8up.io/v1
 kind: Schedule
@@ -22,6 +36,8 @@ spec:
 
   # Backup PostgreSQL daily at 3 AM
   backup:
+    podConfigRef:
+      name: postgres-backup-pod
     schedule: '0 3 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
