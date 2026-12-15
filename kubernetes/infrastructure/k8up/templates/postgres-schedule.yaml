@@ -41,10 +41,6 @@ spec:
     schedule: '0 3 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
-    podSelector:
-      matchLabels:
-        app.kubernetes.io/name: postgresql
-        app.kubernetes.io/component: primary
 
   # Check backup integrity weekly on Sundays at 4 AM
   check:
