@@ -1,0 +1,85 @@
+# Vikunja (todo.joluc.de): wraps oci://ghcr.io/go-vikunja/helm-chart
+# Secrets (service secret, DB password, OIDC client) live in homelab-secrets
+# and are rendered into the vikunja-secrets Secret (templates/secret.yaml).
+
+secrets:
+  serviceSecret: ""        # will be overridden in homelab-secrets (openssl rand -hex 32)
+  databasePassword: ""     # will be overridden in homelab-secrets
+  oidcClientId: ""         # will be overridden in homelab-secrets
+  oidcClientSecret: ""     # will be overridden in homelab-secrets
+
+vikunja:
+  vikunja:
+    image:
+      repository: vikunja/vikunja
+      tag: 2.8.0
+
+    # Light Go binary; pi-01 so the files PVC lands on the Pi 5 SSD, not SD.
+    nodeSelector:
+      kubernetes.io/hostname: pi-01
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 256Mi
+
+    envFrom:
+      - secretRef:
+          name: vikunja-secrets
+
+    env:
+      VIKUNJA_DATABASE_TYPE: "postgres"
+
+    persistence:
+      data:
+        enabled: true
+        storageClass: local-path
+        accessMode: ReadWriteOnce
+        size: 2Gi
+        mountPath: /app/vikunja/files
+      # Unused with postgres (sqlite only)
+      database:
+        enabled: false
+
+    ingress:
+      main:
+        enabled: true
+        ingressClassName: traefik
+        annotations: {}
+        hosts:
+          - host: todo.joluc.de
+            paths:
+              - path: /
+                pathType: Prefix
+        tls: []
+
+    configMaps:
+      config:
+        enabled: true
+        data:
+          config.yml: |
+            service:
+              publicurl: https://todo.joluc.de
+              timezone: Europe/Berlin
+              # Accounts come from Pocket ID only
+              enableregistration: false
+            database:
+              type: postgres
+              host: postgres-postgresql.postgres.svc.cluster.local:5432
+              database: vikunja
+              user: vikunja
+            auth:
+              local:
+                enabled: false
+              openid:
+                enabled: true
+                providers:
+                  pocketid:
+                    name: Pocket ID
+                    authurl: https://auth.joluc.de
+                    scope: openid profile email
+            metrics:
+              enabled: false

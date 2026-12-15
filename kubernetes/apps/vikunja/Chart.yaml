@@ -1,0 +1,8 @@
+apiVersion: v2
+name: vikunja
+version: 1.0.0
+description: Vikunja self-hosted to-do and project management (tasks.joluc.de)
+dependencies:
+  - name: vikunja
+    version: 2.6.0
+    repository: oci://ghcr.io/go-vikunja/helm-chart
