@@ -1,0 +1,11 @@
+# Basic auth for thanos-api / thanos-receive ingresses. Without this object
+# Traefik drops both routers (404). The referenced Secret (htpasswd under key
+# "users") is created out of band; no credentials live here.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: thanos-basicauth
+  namespace: thanos
+spec:
+  basicAuth:
+    secret: thanos-basicauth-secret
