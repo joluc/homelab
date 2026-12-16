@@ -169,7 +169,8 @@ opentelemetry-collector:
 
   resources:
     limits:
-      cpu: 500m
+      # 500m throttled on Pi 3 cores (CPUThrottlingHigh); requests unchanged
+      cpu: 1000m
       memory: 512Mi
     requests:
       cpu: 100m
