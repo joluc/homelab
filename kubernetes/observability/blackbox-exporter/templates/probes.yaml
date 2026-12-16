@@ -23,8 +23,6 @@ spec:
         - https://docs.joluc.de
         - https://grafana.joluc.de
         - https://ha.joluc.de
-        - https://home.joluc.de
-        - https://logs.joluc.de
         # metrics-proxy serves no / route (404 by design); /healthz returns 200.
         - https://metrics-proxy.joluc.de/healthz
         - https://n8n.joluc.de
@@ -40,6 +38,28 @@ spec:
         - https://specter.joluc.de/s
         - https://spliit.joluc.de
         - https://thanos.joluc.de
+        - https://todo.joluc.de
+      labels:
+        probed_by: blackbox-exporter
+---
+# Endpoints that answer 401 when healthy (basic auth / API-level auth).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: joluc-endpoints-auth
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  module: http_auth_401
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://logs.joluc.de
         - https://thanos-api.joluc.de
         - https://thanos-receive.joluc.de
       labels:
