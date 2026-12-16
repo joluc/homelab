@@ -115,3 +115,7 @@ thanos:
       enabled: true
       labels:
         release: kube-prometheus-stack
+
+# Basic auth for thanos-api / thanos-receive ingresses
+basicAuth:
+  users: ""  # will be overridden in homelab-secrets (htpasswd)
