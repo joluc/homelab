@@ -22,6 +22,7 @@
       - home
       - jaeger
       - { name: kino,          upstream: "192.168.1.102:8096" }
+      - logs
       - mc
       - { name: metrics-proxy, upstream: "100.97.29.99:80" }
       - movies
@@ -29,7 +30,6 @@
       - { name: nas,           upstream: "192.168.1.102:5000" }
       - nextcloud
       - notes
-      - opensearch
       - perses
       - photos
       - portal
