@@ -60,7 +60,6 @@ spec:
     staticConfig:
       static:
         - https://logs.joluc.de
-        - https://thanos-api.joluc.de
-        - https://thanos-receive.joluc.de
+        - https://metrics.joluc.de
       labels:
         probed_by: blackbox-exporter

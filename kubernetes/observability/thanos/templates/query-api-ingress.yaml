@@ -8,7 +8,7 @@ metadata:
 spec:
   ingressClassName: traefik
   rules:
-    - host: thanos-api.joluc.de
+    - host: metrics.joluc.de
       http:
         paths:
           - path: /

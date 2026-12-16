@@ -83,27 +83,9 @@ thanos:
   ruler:
     enabled: false
 
-  # Receive - accepts remote write from Prometheus (basic auth)
+  # Receive disabled: nothing remote-writes here; Prometheus ships via sidecar
   receive:
-    enabled: true
-    replicaCount: 1
-    persistence:
-      enabled: true
-      storageClass: local-path
-      size: 20Gi
-    resources:
-      requests:
-        cpu: 100m
-        memory: 512Mi
-      limits:
-        cpu: 500m
-        memory: 1Gi
-    ingress:
-      enabled: true
-      hostname: thanos-receive.joluc.de
-      ingressClassName: traefik
-      annotations:
-        traefik.ingress.kubernetes.io/router.middlewares: thanos-thanos-basicauth@kubernetescrd
+    enabled: false
 
   receiveDistributor:
     enabled: false
@@ -116,6 +98,6 @@ thanos:
       labels:
         release: kube-prometheus-stack
 
-# Basic auth for thanos-api / thanos-receive ingresses
+# Basic auth for the metrics.joluc.de (Thanos Query UI/API) ingress
 basicAuth:
   users: ""  # will be overridden in homelab-secrets (htpasswd)

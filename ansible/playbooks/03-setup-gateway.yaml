@@ -24,6 +24,7 @@
       - { name: kino,          upstream: "192.168.1.102:8096" }
       - logs
       - mc
+      - metrics
       - { name: metrics-proxy, upstream: "100.97.29.99:80" }
       - movies
       - n8n
@@ -42,8 +43,6 @@
       - spliit
       - status
       - thanos
-      - thanos-api
-      - thanos-receive
       - todo
       - unifi
       - vault

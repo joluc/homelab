@@ -43,7 +43,7 @@ prometheus-blackbox-exporter:
           preferred_ip_protocol: ip4
           fail_if_ssl: false
           fail_if_not_ssl: true
-      # Basic-auth / API endpoints (thanos-api, thanos-receive, logs) answer
+      # Basic-auth / API endpoints (metrics, logs) answer
       # 401 when healthy: reachable through Caddy + Traefik, auth enforced.
       http_auth_401:
         prober: http
