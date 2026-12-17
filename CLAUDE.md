@@ -6,7 +6,7 @@ This document helps Claude Code understand the architecture, patterns, and conve
 
 Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 - **Control Plane**: K3s on VPS (16Gi RAM, amd64 — heavy workloads pinned here)
-- **Workers**: 5x Raspberry Pi (1x Pi 5, 2x Pi 4, 2x Pi 3) connected via Tailscale
+- **Workers**: 5x Raspberry Pi (1x Pi 5, 2x Pi 4, 2x Pi 3) + 1x amd64 laptop (redditcomp), on the LAN behind the Express-7 subnet router
 - **Storage**: Synology DS918+ (scheduled 6pm-3am)
 - **Management**: GitOps with ArgoCD, Ansible for provisioning
 
@@ -20,8 +20,9 @@ Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 | pi-03 | Raspberry Pi 4 Model B Rev 1.2 | aarch64 | 4 GB | 59 GB SD | — | 192.168.1.47 |
 | pi-04 | Raspberry Pi 3 Model B Rev 1.2 | aarch64 | 1 GB | 29 GB SD | — | 192.168.1.175 |
 | pi-05 | Raspberry Pi 3 Model B Plus Rev 1.3 | aarch64 | 1 GB | 59 GB SD | — | 192.168.1.209 |
+| redditcomp | bluechip BUSINESSline laptop, i5-6200U (2C/4T) | amd64 | 8 GB | 256 GB SSD | — | 192.168.1.39 |
 
-**Notes**: Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. All workers run Debian 13 (trixie) aarch64.
+**Notes**: Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. The Pis run Debian 13 (trixie) aarch64. redditcomp runs Ubuntu 24.04 amd64 on Ethernet (Wi-Fi 192.168.1.188 as fallback); it is the only amd64 worker, lid close is ignored, UFW is active with k3s rules from `04-install-k3s.yaml`, and `/etc/resolv.conf` bypasses the systemd-resolved stub because servicelb's hostPort 53 (adguard-home-dns) hijacks 127.0.0.53.
 
 ## Architecture Patterns
 

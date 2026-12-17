@@ -39,10 +39,56 @@
   vars:
     k3s_url: "https://100.97.29.99:6443"
   tasks:
+    - name: Check UFW status
+      command: ufw status
+      register: ufw_status
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Allow LAN, Tailscale, pod and service networks through UFW
+      ufw:
+        rule: allow
+        from_ip: "{{ item }}"
+      loop:
+        - 192.168.1.0/24 # other nodes (VXLAN 8472/udp), subnet router (kubelet 10250), svclb clients
+        - 100.64.0.0/10 # control plane over Tailscale
+        - 10.42.0.0/16 # pod CIDR
+        - 10.43.0.0/16 # service CIDR
+      when: "'Status: active' in ufw_status.stdout"
+
+    - name: Allow routed pod traffic through UFW
+      ufw:
+        default: allow
+        direction: routed
+      when: "'Status: active' in ufw_status.stdout"
+
+    # servicelb publishes adguard-home-dns on hostPort 53 on every node. Its DNAT
+    # also catches local queries to the systemd-resolved stub (127.0.0.53), so
+    # the host can't resolve anything and can't pull the svclb image (deadlock).
+    # Point the host at the upstream servers directly, like the Debian Pis.
+    - name: Check for systemd-resolved upstream resolv.conf
+      stat:
+        path: /run/systemd/resolve/resolv.conf
+      register: resolved_upstream
+
+    - name: Bypass the systemd-resolved stub for host DNS
+      file:
+        src: /run/systemd/resolve/resolv.conf
+        dest: /etc/resolv.conf
+        state: link
+        force: true
+      when: resolved_upstream.stat.exists
+
     - name: Install K3s Agent
-      shell: curl -sfL https://get.k3s.io | K3S_URL={{ k3s_url }} K3S_TOKEN={{ k3s_node_token }} sh -
+      shell: >-
+        curl -sfL https://get.k3s.io |
+        INSTALL_K3S_VERSION={{ k3s_version }}
+        K3S_URL={{ k3s_url }}
+        K3S_TOKEN={{ k3s_node_token }}
+        sh -s - agent --node-ip={{ ansible_host }}
       args:
-        creates: /usr/local/bin/k3s-agent
+        creates: /usr/local/bin/k3s-agent-uninstall.sh
 
     - name: Wait for K3s agent to be running
       command: systemctl is-active k3s-agent

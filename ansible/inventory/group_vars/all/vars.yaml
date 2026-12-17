@@ -1,3 +1,6 @@
 ---
 ansible_user: joluc
 ansible_ssh_private_key_file: ~/.ssh/id_ed25519
+
+# K3s version for new installs. Keep agents at or below the control plane version.
+k3s_version: v1.34.4+k3s1

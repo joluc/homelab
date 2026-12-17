@@ -20,3 +20,5 @@ all:
           ansible_host: "{{ pi_04_ip }}"
         pi-05:
           ansible_host: "{{ pi_05_ip }}"
+        redditcomp:
+          ansible_host: "{{ redditcomp_ip }}"
