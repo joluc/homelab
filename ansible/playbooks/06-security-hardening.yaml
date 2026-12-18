@@ -9,16 +9,16 @@
 
   tasks:
     - name: Ensure admin user exists
-      user:
+      ansible.builtin.user:
         name: "{{ admin_user }}"
         groups: sudo
-        append: yes
+        append: true
         shell: /bin/bash
-        create_home: yes
+        create_home: true
         state: present
 
     - name: Set up authorized keys for admin user
-      authorized_key:
+      ansible.posix.authorized_key:
         user: "{{ admin_user }}"
         state: present
         key: "{{ item }}"
@@ -26,68 +26,78 @@
       when: admin_ssh_keys | length > 0
 
     - name: Ensure .ssh directory has correct permissions
-      file:
+      ansible.builtin.file:
         path: "/home/{{ admin_user }}/.ssh"
         state: directory
         owner: "{{ admin_user }}"
         group: "{{ admin_user }}"
-        mode: '0700'
+        mode: "0700"
+
+    - name: Check for root authorized_keys
+      ansible.builtin.stat:
+        path: /root/.ssh/authorized_keys
+      register: root_authorized_keys
 
     - name: Copy root SSH keys to admin user (if not provided)
-      copy:
+      ansible.builtin.copy:
         src: /root/.ssh/authorized_keys
         dest: "/home/{{ admin_user }}/.ssh/authorized_keys"
         owner: "{{ admin_user }}"
         group: "{{ admin_user }}"
-        mode: '0600'
-        remote_src: yes
-      when: admin_ssh_keys | length == 0
-      ignore_errors: yes
+        mode: "0600"
+        remote_src: true
+      when:
+        - admin_ssh_keys | length == 0
+        - root_authorized_keys.stat.exists
 
     - name: Configure SSH - Disable root login
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config
-        regexp: '^#?PermitRootLogin'
-        line: 'PermitRootLogin no'
+        regexp: "^#?PermitRootLogin"
+        line: "PermitRootLogin no"
         state: present
-      notify: restart sshd
+      notify: Restart sshd
 
     - name: Configure SSH - Disable password authentication
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config
-        regexp: '^#?PasswordAuthentication'
-        line: 'PasswordAuthentication no'
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
         state: present
-      notify: restart sshd
+      notify: Restart sshd
+
+    - name: Check for cloud-init SSH drop-in
+      ansible.builtin.stat:
+        path: /etc/ssh/sshd_config.d/50-cloud-init.conf
+      register: cloud_init_sshd
 
     - name: Configure SSH - Disable password authentication in cloud-init drop-in
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config.d/50-cloud-init.conf
-        regexp: '^#?PasswordAuthentication'
-        line: 'PasswordAuthentication no'
+        regexp: "^#?PasswordAuthentication"
+        line: "PasswordAuthentication no"
         state: present
-      when: ansible_service_mgr is defined
-      ignore_errors: yes
-      notify: restart sshd
+      when: cloud_init_sshd.stat.exists
+      notify: Restart sshd
 
     - name: Configure SSH - Enable public key authentication
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config
-        regexp: '^#?PubkeyAuthentication'
-        line: 'PubkeyAuthentication yes'
+        regexp: "^#?PubkeyAuthentication"
+        line: "PubkeyAuthentication yes"
         state: present
-      notify: restart sshd
+      notify: Restart sshd
 
     - name: Configure SSH - Disable empty passwords
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config
-        regexp: '^#?PermitEmptyPasswords'
-        line: 'PermitEmptyPasswords no'
+        regexp: "^#?PermitEmptyPasswords"
+        line: "PermitEmptyPasswords no"
         state: present
-      notify: restart sshd
+      notify: Restart sshd
 
     - name: Install security packages
-      apt:
+      ansible.builtin.apt:
         name:
           - ufw
           - fail2ban
@@ -98,11 +108,12 @@
           - rkhunter
           - chkrootkit
         state: present
-        update_cache: yes
+        update_cache: true
 
     - name: Configure unattended-upgrades
-      copy:
+      ansible.builtin.copy:
         dest: /etc/apt/apt.conf.d/50unattended-upgrades
+        mode: "0644"
         content: |
           Unattended-Upgrade::Allowed-Origins {
               "${distro_id}:${distro_codename}";
@@ -117,8 +128,9 @@
           Unattended-Upgrade::Automatic-Reboot "false";
 
     - name: Enable unattended-upgrades
-      copy:
+      ansible.builtin.copy:
         dest: /etc/apt/apt.conf.d/20auto-upgrades
+        mode: "0644"
         content: |
           APT::Periodic::Update-Package-Lists "1";
           APT::Periodic::Download-Upgradeable-Packages "1";
@@ -126,8 +138,9 @@
           APT::Periodic::Unattended-Upgrade "1";
 
     - name: Configure fail2ban
-      copy:
+      ansible.builtin.copy:
         dest: /etc/fail2ban/jail.local
+        mode: "0644"
         content: |
           [DEFAULT]
           bantime = 24h
@@ -141,17 +154,18 @@
           maxretry = 3
           bantime = 24h
           findtime = 10m
-      notify: restart fail2ban
+      notify: Restart fail2ban
 
     - name: Enable and start fail2ban
-      systemd:
+      ansible.builtin.systemd:
         name: fail2ban
-        enabled: yes
+        enabled: true
         state: started
 
     - name: Configure kernel security parameters
-      copy:
+      ansible.builtin.copy:
         dest: /etc/sysctl.d/99-security.conf
+        mode: "0644"
         content: |
           # IP Forwarding (will be overridden per host)
           net.ipv4.ip_forward = 0
@@ -189,19 +203,20 @@
           # Enable reverse path filtering
           net.ipv4.conf.all.rp_filter = 1
           net.ipv4.conf.default.rp_filter = 1
-      notify: reload sysctl
+      notify: Reload sysctl
 
     - name: Enable IP forwarding on gateway nodes
-      lineinfile:
+      ansible.builtin.lineinfile:
         path: /etc/sysctl.d/99-security.conf
-        regexp: '^net.ipv4.ip_forward'
-        line: 'net.ipv4.ip_forward = 1'
+        regexp: "^net.ipv4.ip_forward"
+        line: "net.ipv4.ip_forward = 1"
       when: "'gateways' in group_names or 'control_plane' in group_names or 'workers' in group_names"
-      notify: reload sysctl
+      notify: Reload sysctl
 
     - name: Configure audit rules
-      copy:
+      ansible.builtin.copy:
         dest: /etc/audit/rules.d/security.rules
+        mode: "0640"
         content: |
           # Remove any existing rules
           -D
@@ -237,89 +252,91 @@
 
           # System startup scripts
           -w /etc/systemd/ -p wa -k systemd
-      notify: reload auditd
+      notify: Reload auditd
 
     - name: Enable and start auditd
-      systemd:
+      ansible.builtin.systemd:
         name: auditd
-        enabled: yes
+        enabled: true
         state: started
 
-    - name: Set UFW default policies
-      ufw:
-        direction: "{{ item.direction }}"
-        policy: "{{ item.policy }}"
-      loop:
-        - { direction: 'incoming', policy: 'deny' }
-        - { direction: 'outgoing', policy: 'allow' }
+    - name: Set UFW default incoming policy
+      community.general.ufw:
+        direction: incoming
+        default: deny
+
+    - name: Set UFW default outgoing policy
+      community.general.ufw:
+        direction: outgoing
+        default: allow
 
     - name: Allow SSH
-      ufw:
+      community.general.ufw:
         rule: allow
-        port: '22'
+        port: "22"
         proto: tcp
 
     - name: Allow Tailscale
-      ufw:
+      community.general.ufw:
         rule: allow
-        port: '41641'
+        port: "41641"
         proto: udp
 
     - name: Allow Tailscale subnet
-      ufw:
+      community.general.ufw:
         rule: allow
         from_ip: 100.64.0.0/10
 
     - name: Gateway - Allow HTTP/HTTPS
-      ufw:
+      community.general.ufw:
         rule: allow
         port: "{{ item }}"
         proto: tcp
       loop:
-        - '80'
-        - '443'
+        - "80"
+        - "443"
       when: "'gateways' in group_names"
 
     - name: Control Plane - Allow K3s API from Tailscale only
-      ufw:
+      community.general.ufw:
         rule: allow
-        port: '6443'
+        port: "6443"
         proto: tcp
         from_ip: 100.64.0.0/10
       when: "'control_plane' in group_names"
 
     - name: Control Plane - Allow Traefik HTTP/HTTPS
-      ufw:
+      community.general.ufw:
         rule: allow
         port: "{{ item }}"
         proto: tcp
       loop:
-        - '80'
-        - '443'
+        - "80"
+        - "443"
       when: "'control_plane' in group_names"
 
     - name: Control Plane - Allow Minecraft Java
-      ufw:
+      community.general.ufw:
         rule: allow
-        port: '25565'
+        port: "25565"
         proto: tcp
       when: "'control_plane' in group_names"
 
     - name: Control Plane - Allow Minecraft Bedrock
-      ufw:
+      community.general.ufw:
         rule: allow
-        port: '19132'
+        port: "19132"
         proto: udp
       when: "'control_plane' in group_names"
 
     - name: Enable UFW
-      ufw:
+      community.general.ufw:
         state: enabled
 
     - name: Create weekly security scan script
-      copy:
+      ansible.builtin.copy:
         dest: /etc/cron.weekly/security-scan
-        mode: '0755'
+        mode: "0755"
         content: |
           #!/bin/bash
           REPORT_FILE="/var/log/security-scan-$(date +%Y%m%d).log"
@@ -342,28 +359,30 @@
           find /var/log/security-scan-*.log -mtime +28 -delete
 
     - name: Update rkhunter database
-      command: rkhunter --update
+      ansible.builtin.command: rkhunter --update
       changed_when: false
-      ignore_errors: yes
+      failed_when: false # best effort: rkhunter mirrors are often unreachable
 
     - name: Initialize rkhunter database
-      command: rkhunter --propupd
+      ansible.builtin.command: rkhunter --propupd
       changed_when: false
-      ignore_errors: yes
+      failed_when: false # best effort, as before
 
   handlers:
-    - name: restart sshd
-      systemd:
+    - name: Restart sshd
+      ansible.builtin.systemd:
         name: ssh
         state: restarted
 
-    - name: restart fail2ban
-      systemd:
+    - name: Restart fail2ban
+      ansible.builtin.systemd:
         name: fail2ban
         state: restarted
 
-    - name: reload sysctl
-      command: sysctl --system
+    - name: Reload sysctl
+      ansible.builtin.command: sysctl --system
+      changed_when: true
 
-    - name: reload auditd
-      command: augenrules --load
+    - name: Reload auditd
+      ansible.builtin.command: augenrules --load
+      changed_when: true

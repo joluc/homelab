@@ -2,41 +2,41 @@
 - name: Setup Tailscale
   hosts: gateways:control_plane
   become: true
-  vars:
-    # tailscale_auth_key is defined in group_vars/secret.yaml (encrypted) or passed via CLI
+  # tailscale_auth_key is defined in group_vars/secret.yaml (encrypted) or passed via CLI
   tasks:
     - name: Add Tailscale GPG key
-      get_url:
+      ansible.builtin.get_url:
         url: https://pkgs.tailscale.com/stable/ubuntu/jammy.noarmor.gpg
         dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
-        mode: '0644'
+        mode: "0644"
 
     - name: Add Tailscale repository
-      get_url:
+      ansible.builtin.get_url:
         url: https://pkgs.tailscale.com/stable/ubuntu/jammy.tailscale-keyring.list
         dest: /etc/apt/sources.list.d/tailscale.list
+        mode: "0644"
 
     - name: Install Tailscale
-      apt:
+      ansible.builtin.apt:
         name: tailscale
         state: present
-        update_cache: yes
+        update_cache: true
 
     - name: Enable IP Forwarding (for subnet routing/exit nodes)
-      sysctl:
+      ansible.posix.sysctl:
         name: net.ipv4.ip_forward
-        value: '1'
-        sysctl_set: yes
+        value: "1"
+        sysctl_set: true
         state: present
-        reload: yes
+        reload: true
 
     - name: Bring Tailscale up based on auth key
-      command: tailscale up --auth-key={{ tailscale_auth_key }} --accept-routes
+      ansible.builtin.command: tailscale up --auth-key={{ tailscale_auth_key }} --accept-routes
       when: tailscale_auth_key is defined and tailscale_auth_key | length > 0
       register: tailscale_up
       changed_when: "'Success' in tailscale_up.stdout or 'Logged in' in tailscale_up.stdout"
 
     - name: Bring Tailscale up (manual auth required if no key)
-      debug:
+      ansible.builtin.debug:
         msg: "Tailscale installed. Run 'sudo tailscale up' on the node to authenticate if no key was provided."
       when: tailscale_auth_key is not defined or tailscale_auth_key | length == 0

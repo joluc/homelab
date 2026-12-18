@@ -21,3 +21,4 @@ jobs:
         uses: ansible/ansible-lint@v26.11.1
         with:
           args: "ansible/"
+          requirements_file: ansible/requirements.yml

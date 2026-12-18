@@ -4,28 +4,29 @@
   become: true
   tasks:
     - name: Set hostname
-      hostname:
+      ansible.builtin.hostname:
         name: "{{ inventory_hostname }}"
 
     - name: Disable swap
-      command: swapoff -a
+      ansible.builtin.command: swapoff -a
       when: ansible_swaptotal_mb > 0
+      changed_when: true
 
     - name: Remove swap entry from /etc/fstab
-      replace:
+      ansible.builtin.replace:
         path: /etc/fstab
-        regexp: '^([^#].*?\sswap\s+sw\s+.*)$'
-        replace: '# \1'
+        regexp: "^([^#].*?\\sswap\\s+sw\\s+.*)$"
+        replace: "# \\1"
 
     - name: Enable cgroups in /boot/firmware/cmdline.txt
-      replace:
+      ansible.builtin.replace:
         path: /boot/firmware/cmdline.txt
-        regexp: '^(.*)$'
-        replace: '\1 cgroup_enable=cpuset cgroup_enable=memory cgroup_memory=1'
+        regexp: "^((?!.*\\bcgroup_memory=1\\b).*)$" # only when not already set
+        replace: "\\1 cgroup_enable=cpuset cgroup_enable=memory cgroup_memory=1"
       when: ansible_architecture == 'aarch64'
 
     - name: Install base packages
-      apt:
+      ansible.builtin.apt:
         name:
           - curl
           - git
@@ -35,30 +36,35 @@
           - ca-certificates
           - iptables
         state: present
-        update_cache: yes
+        update_cache: true
 
     - name: Load kernel modules for Kubernetes
-      copy:
+      ansible.builtin.copy:
         dest: /etc/modules-load.d/k8s.conf
         content: |
           overlay
           br_netfilter
+        mode: "0644"
 
     - name: Load overlay module
-      modprobe:
+      community.general.modprobe:
         name: overlay
 
     - name: Load br_netfilter module
-      modprobe:
+      community.general.modprobe:
         name: br_netfilter
 
     - name: Configure sysctl params for Kubernetes
-      copy:
+      ansible.builtin.copy:
         dest: /etc/sysctl.d/k8s.conf
         content: |
           net.bridge.bridge-nf-call-iptables  = 1
           net.bridge.bridge-nf-call-ip6tables = 1
           net.ipv4.ip_forward                 = 1
+        mode: "0644"
+      notify: Apply sysctl params
 
+  handlers:
     - name: Apply sysctl params
-      command: sysctl --system
+      ansible.builtin.command: sysctl --system
+      changed_when: true

@@ -7,27 +7,31 @@
     project_root: "{{ playbook_dir }}/../.."
   tasks:
     - name: Add Argo CD Helm repository
-      command: helm repo add argo https://argoproj.github.io/argo-helm
+      ansible.builtin.command: helm repo add argo https://argoproj.github.io/argo-helm
       register: repo_add
       changed_when: "'has been added' in repo_add.stdout"
 
     - name: Update Helm repositories
-      command: helm repo update
+      ansible.builtin.command: helm repo update
+      changed_when: false
 
     - name: Update Argo CD Chart dependencies
-      command: helm dependency update {{ project_root }}/kubernetes/infrastructure/argocd
+      ansible.builtin.command: helm dependency update {{ project_root }}/kubernetes/infrastructure/argocd
+      changed_when: false
 
     - name: Install Argo CD
-      command: >
+      ansible.builtin.command: >
         helm upgrade --install argocd {{ project_root }}/kubernetes/infrastructure/argocd
         --namespace argocd
         --create-namespace
         --values {{ project_root }}/kubernetes/infrastructure/argocd/values.yaml
         --values {{ project_root }}/../homelab-secrets/kubernetes/infrastructure/argocd/values.yaml
         --wait
+      changed_when: true
 
     - name: Deploy Bootstrap ApplicationSet
-      command: >
+      ansible.builtin.command: >
         helm upgrade --install bootstrap {{ project_root }}/kubernetes/bootstrap
         --namespace argocd
         --values {{ project_root }}/kubernetes/bootstrap/values.yaml
+      changed_when: true

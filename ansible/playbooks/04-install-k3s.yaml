@@ -4,13 +4,13 @@
   become: true
   tasks:
     - name: Create K3s config directory
-      file:
+      ansible.builtin.file:
         path: /etc/rancher/k3s
         state: directory
         mode: "0755"
 
     - name: Write K3s server config
-      copy:
+      ansible.builtin.copy:
         dest: /etc/rancher/k3s/config.yaml
         content: |
           # K3s server configuration
@@ -21,17 +21,26 @@
           flannel-iface: tailscale0
         mode: "0644"
 
+    - name: Download K3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"
+
     - name: Install K3s Server
-      shell: curl -sfL https://get.k3s.io | sh -s - server
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh server
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
       args:
         creates: /usr/local/bin/k3s
 
     - name: Wait for K3s to be ready
-      command: k3s kubectl get nodes
+      ansible.builtin.command: k3s kubectl get nodes
       register: nodes
       until: nodes.rc == 0
       retries: 30
       delay: 2
+      changed_when: false
 
 - name: Join K3s Workers
   hosts: workers
@@ -40,14 +49,14 @@
     k3s_url: "https://100.97.29.99:6443"
   tasks:
     - name: Check UFW status
-      command: ufw status
+      ansible.builtin.command: ufw status
       register: ufw_status
       changed_when: false
       failed_when: false
       check_mode: false
 
     - name: Allow LAN, Tailscale, pod and service networks through UFW
-      ufw:
+      community.general.ufw:
         rule: allow
         from_ip: "{{ item }}"
       loop:
@@ -58,7 +67,7 @@
       when: "'Status: active' in ufw_status.stdout"
 
     - name: Allow routed pod traffic through UFW
-      ufw:
+      community.general.ufw:
         default: allow
         direction: routed
       when: "'Status: active' in ufw_status.stdout"
@@ -68,31 +77,40 @@
     # the host can't resolve anything and can't pull the svclb image (deadlock).
     # Point the host at the upstream servers directly, like the Debian Pis.
     - name: Check for systemd-resolved upstream resolv.conf
-      stat:
+      ansible.builtin.stat:
         path: /run/systemd/resolve/resolv.conf
       register: resolved_upstream
 
     - name: Bypass the systemd-resolved stub for host DNS
-      file:
+      ansible.builtin.file:
         src: /run/systemd/resolve/resolv.conf
         dest: /etc/resolv.conf
         state: link
         force: true
       when: resolved_upstream.stat.exists
 
+    - name: Download K3s installer
+      ansible.builtin.get_url:
+        url: https://get.k3s.io
+        dest: /usr/local/bin/k3s-install.sh
+        mode: "0755"
+
+    # Token goes through the environment so it never shows up in the process list.
     - name: Install K3s Agent
-      shell: >-
-        curl -sfL https://get.k3s.io |
-        INSTALL_K3S_VERSION={{ k3s_version }}
-        K3S_URL={{ k3s_url }}
-        K3S_TOKEN={{ k3s_node_token }}
-        sh -s - agent --node-ip={{ ansible_host }}
+      ansible.builtin.command: /usr/local/bin/k3s-install.sh agent --node-ip={{ ansible_host }}
+      environment:
+        INSTALL_K3S_VERSION: "{{ k3s_version }}"
+        K3S_URL: "{{ k3s_url }}"
+        K3S_TOKEN: "{{ k3s_node_token }}"
       args:
         creates: /usr/local/bin/k3s-agent-uninstall.sh
 
     - name: Wait for K3s agent to be running
-      command: systemctl is-active k3s-agent
-      register: k3s_agent_status
-      until: k3s_agent_status.rc == 0
+      ansible.builtin.systemd_service:
+        name: k3s-agent
+        state: started
+        enabled: true
+      register: k3s_agent_service
+      until: k3s_agent_service.status.ActiveState == "active"
       retries: 30
       delay: 5
