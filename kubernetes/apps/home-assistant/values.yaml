@@ -4,7 +4,7 @@ ha:
     # Pinned to 2026.11.2: 2026.11.3 ships broken (zero-byte s6 startup scripts,
     # upstream issue home-assistant/core#194433) and never starts. Hold here
     # until a fixed release (2026.11.4+) is out, then let Renovate bump.
-    tag: "2026.11.2"
+    tag: "2026.12.2"
 
   ingress:
     enabled: true
