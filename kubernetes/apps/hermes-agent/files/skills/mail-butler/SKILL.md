@@ -26,10 +26,10 @@ Before creating a task, search Vikunja for the Message-ID or title to avoid dupl
 - Title: verb first for Mail ("Pay netcup invoice nc-123 (53,30 €)"), event name for Termine ("Flight BER → CPH EW8072").
 - Description: sender, account, subject, mail date, `Message-ID: <...>`, the facts (amount, reference, deadline, consequence if missed), how to act.
 - Due date when the mail or PDF names one; priority 4 for dunning notices and deadlines within 7 days.
-- Task link: `https://todo.joluc.de/tasks/<id>` (id from the create or search result).
+- In Telegram, refer to a task by project and exact title (`Mail → Pay netcup invoice (53,30 €)`) so Jonathan can find it in the Vikunja app. No links: his iPhone app cannot open them.
 
 ## Telegram message
-At most one message per run, none if nothing is urgent, action or appointment. Plain text, one block per item, a blank line between blocks. No mail numbers or IDs. Format:
+At most one message per run, none if nothing is urgent, action or appointment. Plain text, one block per item, a blank line between blocks. No mail numbers, IDs or links. Format:
 
 ```
 📬 2 new
@@ -37,11 +37,11 @@ At most one message per run, none if nothing is urgent, action or appointment. P
 🔴 netcup: 1st dunning notice
 53,30 € for invoice nc-5936828, pay by Dec 30
 Hosting gets suspended after the 2nd notice
-👉 https://todo.joluc.de/tasks/32
+✅ Mail → Pay netcup invoice nc-5936828 (53,30 €)
 
 🗓️ Dental practice
 Tue Jan 13, 09:30
-👉 https://todo.joluc.de/tasks/33
+🗓️ Termine → Dental practice
 
 Reply "done", "show", "move to Finance" or "unsubscribe", naming the item.
 ```
@@ -62,7 +62,7 @@ Request files go to `/opt/data/butler/requests/<unix-ts>-<n>.json` and always na
 Allowed folders: INBOX, Action, Tickets, Tickets/Past, Finance, Orders, Travel & Mobility, Accounts & Security, Domains & Hosting, Newsletters, Notifications, Personal, Quarantine, Spam. Results appear in `requests/done/` with a `status`.
 
 ## Morning digest (07:30)
-Only lines that have content; never write "no appointments", "nothing to review" or empty sections. Blank line between sections; links for tasks. Format:
+Only lines that have content; never write "no appointments", "nothing to review" or empty sections. Blank line between sections; tasks by exact title, no links. Format:
 
 ```
 God morgen ☀️
@@ -74,7 +74,7 @@ Dentist 09:30 · Concert 20:00
 Flight BER → CPH 07:10
 
 ✅ To do
-Pay netcup invoice (due Dec 30) 👉 https://todo.joluc.de/tasks/32
+Pay netcup invoice nc-5936828 (due Dec 30)
 Reply to Anna
 
 📬 Overnight: 14 filed, 2 in INBOX
