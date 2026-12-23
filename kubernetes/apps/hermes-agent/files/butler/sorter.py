@@ -20,6 +20,11 @@ MODE=maint (daily):
 Search requests: {"action": "search", "query": "netcup mahnung", "account": "gmail"} -> up to 10 matches
   (sender, subject, date, folder, message_id, snippet) in requests/done/<file> under "results".
 Several accounts share one queue and one request channel; each item/request carries "account".
+Replies (approval with a code hermes never sees):
+  {"action": "draft_reply", "account": "netcup", "message_id": "<...>", "body": "..."} -> the sorter builds a reply to
+  the original sender only, saves it in the account's Drafts folder and sends Jonathan the draft plus a 4-char code
+  directly via the Telegram bot API. {"action": "send", "account": "...", "code": "K7Q2"} sends it via SMTP.
+  Max 20 sends per day; drafts expire after 7 days; a new draft for the same mail replaces the old one.
 PDF attachments of queued mails are converted to text (first 1500 chars, pypdf installed once on the PVC).
 DRY_RUN=1: classify and print, move nothing, write no queue files.
 
@@ -29,6 +34,7 @@ Env: IMAP_* (as census.py), ACCOUNT (netcup|gmail), STATE_DIR (per account), BUT
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import re
@@ -47,6 +53,11 @@ BUTLER_ROOT = os.environ.get("BUTLER_ROOT", "/data/butler")
 SPAM_FOLDER = os.environ.get("SPAM_FOLDER", "Spam")
 SEARCH_FOLDERS = [x for x in os.environ.get("SEARCH_FOLDERS", "").split(",") if x]
 PYLIB = os.path.join(BUTLER_ROOT, "pylib")
+DRAFTS = os.path.join(BUTLER_ROOT, "drafts")
+DRAFTS_FOLDER = os.environ.get("DRAFTS_FOLDER", "Drafts")
+SENT_FOLDER = os.environ.get("SENT_FOLDER", "Sent")  # empty: server stores sent mail itself (Gmail)
+SMTP_HOST = os.environ.get("SMTP_HOST", "")
+MAX_SENDS_PER_DAY = 20
 DRY = os.environ.get("DRY_RUN") == "1"
 STATE_DIR = os.environ.get("STATE_DIR", "/data/butler")
 STATE = os.path.join(STATE_DIR, "sorter-state.json")
@@ -320,6 +331,11 @@ def process_requests(conn) -> None:
                 req["results"] = search(conn, str(req.get("query", "")))
                 status = f"{len(req['results'])} result(s)"
                 found = None
+            elif action in ("draft_reply", "send"):
+                status = draft_reply(conn, req) if action == "draft_reply" else send_draft(conn, req)
+                req.pop("body", None) if action == "send" else None
+                found = None
+                action = "search"  # skip the move/quarantine branch below
             else:
                 found = find_message(conn, mid)
             if action == "search":
@@ -359,6 +375,121 @@ def process_requests(conn) -> None:
             req["status"], req["processed"] = status, datetime.now(timezone.utc).isoformat()
             json.dump(req, open(os.path.join(REQUESTS, "done", os.path.basename(f)), "w"), ensure_ascii=False, indent=1, default=str)
             os.remove(f)
+
+
+def telegram(text: str) -> None:
+    """Message Jonathan directly from the sorter (bypasses hermes, so the send code never enters its context)."""
+    import urllib.parse, urllib.request
+    token, chat = os.environ.get("TELEGRAM_BOT_TOKEN", ""), os.environ.get("TELEGRAM_ALLOWED_USERS", "").split(",")[0].strip()
+    if not token or not chat or DRY:
+        c.log("telegram (not sent): " + text[:120].replace("\n", " | "))
+        return
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "true"}).encode()
+    urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20).read()
+
+
+def code_hash(code: str) -> str:
+    """Keyed hash: the PVC is readable by hermes, so only an HMAC keyed with a sorter-only secret is stored."""
+    import hashlib, hmac
+    return hmac.new(("butler-send:" + c.PASSWORD).encode(), code.encode(), hashlib.sha256).hexdigest()
+
+
+def draft_reply(conn, req: dict) -> str:
+    import secrets
+    from email.message import EmailMessage
+    from email.parser import BytesHeaderParser
+    from email.utils import formatdate, getaddresses, make_msgid
+    body = str(req.get("body", "")).strip()
+    if not body or len(body) > 5000:
+        return "rejected: empty or too long body"
+    found = find_message(conn, req.get("message_id", ""))
+    if not found:
+        return "not found"
+    src, uid = found
+    conn.imap.select(c.quote(enc(src)), readonly=True)
+    typ, data = conn.imap.uid("FETCH", str(uid), "(BODY.PEEK[HEADER] BODY.PEEK[]<0.65536>)")
+    parts = [it[1] for it in data if isinstance(it, tuple)]
+    h = BytesHeaderParser().parsebytes(parts[0])
+    to = getaddresses([str(h.get("Reply-To") or h.get("From") or "")])
+    if not to or "@" not in to[0][1]:
+        return "rejected: original has no usable sender"
+    to_name, to_addr = to[0]
+    if d.m(r"no-?reply|do-?not-?reply|mailer-daemon|notifications?@", to_addr):
+        return "rejected: original sender does not accept replies"
+    subj = c.dec(h.get("Subject"))
+    orig_text, _ = c_extract(parts[1] if len(parts) > 1 else b"")
+    quoted = "\n".join("> " + ln for ln in orig_text.splitlines()[:25])
+    msg = EmailMessage()
+    msg["From"], msg["To"] = c.USER, (f'"{to_name}" <{to_addr}>' if to_name else to_addr)
+    msg["Subject"] = subj if subj.lower().startswith(("re:", "aw:")) else f"Re: {subj}"
+    msg["Date"], msg["Message-ID"] = formatdate(localtime=True), make_msgid(domain=c.USER.split("@")[-1])
+    mid = str(h.get("Message-ID", "")).strip()
+    if mid:
+        msg["In-Reply-To"] = mid
+        msg["References"] = (str(h.get("References", "")) + " " + mid).strip()
+    date_line = str(h.get("Date", ""))
+    msg.set_content(f"{body}\n\nAm {date_line} schrieb {to_name or to_addr}:\n{quoted}\n")
+    code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
+    os.makedirs(DRAFTS, exist_ok=True)
+    for old in glob.glob(os.path.join(DRAFTS, "*.json")):  # replace an older draft for the same mail
+        o = load(old, {})
+        if o.get("in_reply_to") == mid and o.get("account") == ACCOUNT and o.get("status") == "pending":
+            o["status"] = "replaced"
+            save(old, o)
+    did = f"{int(time.time())}-{secrets.token_hex(3)}"
+    save(os.path.join(DRAFTS, did + ".json"), {"id": did, "code_hmac": code_hash(code), "account": ACCOUNT, "status": "pending",
+         "created": time.time(), "in_reply_to": mid, "to": to_addr, "subject": msg["Subject"], "eml": msg.as_string()})
+    if not DRY:
+        conn.imap.append(c.quote(enc(DRAFTS_FOLDER)), "(\\Draft)", None, msg.as_bytes())
+    telegram(f"📝 Draft reply ({ACCOUNT})\nTo: {to_name or to_addr} <{to_addr}>\nSubject: {msg['Subject']}\n\n{body}\n\n"
+             f"To send it, reply:  send {code}\nTo change it, tell Hermes what to change. Also in your Drafts folder.")
+    return f"draft ready, code sent to Jonathan via Telegram (id {did})"
+
+
+def send_draft(conn, req: dict) -> str:
+    import smtplib, ssl
+    code = str(req.get("code", "")).strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{4}", code):
+        return "rejected: invalid code"
+    fails_path = os.path.join(STATE_DIR, "send-failures.json")
+    fails = [t for t in load(fails_path, []) if time.time() - t < 86400]
+    if len(fails) >= 5:
+        return "rejected: sending locked after 5 wrong codes today"
+    h = code_hash(code)
+    cand = [x for x in (load(f, {}) for f in glob.glob(os.path.join(DRAFTS, "*.json")))
+            if x.get("code_hmac") == h and x.get("status") == "pending" and x.get("account") == ACCOUNT
+            and time.time() - x.get("created", 0) < 7 * 86400]
+    if not cand:
+        fails.append(time.time())
+        save(fails_path, fails)
+        if len(fails) >= 5:
+            telegram("⚠️ Mail sending locked for 24h: 5 wrong send codes today. If that wasn't you, check Hermes.")
+        return "rejected: no pending draft with this code"
+    sent_today = [x for x in (load(f, {}) for f in glob.glob(os.path.join(DRAFTS, "*.json")))
+                  if x.get("status") == "sent" and time.time() - x.get("sent_at", 0) < 86400]
+    if len(sent_today) >= MAX_SENDS_PER_DAY:
+        return "rejected: daily send limit reached"
+    dr = cand[0]
+    if DRY:
+        return f"(dry run) would send to {dr['to']}"
+    from email import message_from_string, policy
+    msg = message_from_string(dr["eml"], policy=policy.default)
+    with smtplib.SMTP_SSL(SMTP_HOST or c.HOST, 465, context=ssl.create_default_context(), timeout=30) as smtp:
+        smtp.login(c.USER, c.PASSWORD)
+        smtp.send_message(msg)
+    if SENT_FOLDER:
+        conn.imap.append(c.quote(enc(SENT_FOLDER)), "(\\Seen)", None, msg.as_bytes())
+    # remove the stored draft copy
+    typ, _ = conn.imap.select(c.quote(enc(DRAFTS_FOLDER)))
+    if typ == "OK":
+        typ, data = conn.imap.uid("SEARCH", None, "HEADER", "Message-ID", f'"{msg["Message-ID"]}"')
+        for u in (data[0].split() if data and data[0] else []):
+            conn.imap.uid("STORE", u.decode(), "+FLAGS", "(\\Deleted)")
+        conn.imap.expunge()
+    dr.update(status="sent", sent_at=time.time())
+    save(os.path.join(DRAFTS, dr["id"] + ".json"), dr)
+    telegram(f"✅ Sent to {dr['to']}: {dr['subject']}")
+    return f"sent to {dr['to']}"
 
 
 def search(conn, query: str) -> list[dict]:

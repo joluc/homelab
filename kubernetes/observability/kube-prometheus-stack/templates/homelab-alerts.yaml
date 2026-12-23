@@ -314,3 +314,38 @@ spec:
             description: |
               The certificate served by {{`{{ $labels.instance }}`}} expires in
               {{`{{ $value | printf "%.0f" }}`}} days. Check cert renewal (Caddy on the gateway).
+
+    # ----------------------------------------------------------------------
+    # Mail butler (hermes-agent): sorter CronJobs and the hermes gateway.
+    # ----------------------------------------------------------------------
+    - name: homelab-mail-butler
+      rules:
+        - alert: MailButlerSorterStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="hermes-agent", cronjob=~"hermes-agent-butler-sort.*"} > 3600
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Mail sorter {{`{{ $labels.cronjob }}`}} has not succeeded for {{`{{ $value | humanizeDuration }}`}}"
+            description: |
+              New mail is not being filed or handed to Hermes. Check the latest job:
+              kubectl -n hermes-agent logs job/$(kubectl -n hermes-agent get jobs -o name | grep {{`{{ $labels.cronjob }}`}} | tail -1)
+        - alert: MailButlerMaintenanceStale
+          expr: |
+            time() - kube_cronjob_status_last_successful_time{namespace="hermes-agent", cronjob=~"hermes-agent-butler-maint.*"} > 93600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Mail butler maintenance {{`{{ $labels.cronjob }}`}} has not succeeded for over 26h"
+            description: Notifications and past tickets are not being rotated.
+        - alert: HermesAgentDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="hermes-agent", deployment="hermes-agent"} < 1
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Hermes is down"
+            description: No Telegram replies, triage or digest until the hermes-agent pod is running again.

@@ -1,7 +1,7 @@
 {{- if .Values.butler.enabled }}
-{{- $accounts := list (dict "name" "netcup" "suffix" "" "secret" (printf "%s-butler-imap" $.Release.Name) "host" $.Values.butler.imapHost "stateDir" "/data/butler" "spam" "Spam" "sent" "Sent,Drafts" "search" "") }}
+{{- $accounts := list (dict "name" "netcup" "suffix" "" "secret" (printf "%s-butler-imap" $.Release.Name) "host" $.Values.butler.imapHost "stateDir" "/data/butler" "spam" "Spam" "sent" "Sent,Drafts" "search" "" "smtp" $.Values.butler.imapHost "drafts" "Drafts" "sentFolder" "Sent") }}
 {{- if $.Values.butler.gmail.enabled }}
-{{- $accounts = append $accounts (dict "name" "gmail" "suffix" "-gmail" "secret" (printf "%s-butler-gmail-imap" $.Release.Name) "host" $.Values.butler.gmail.imapHost "stateDir" "/data/butler/gmail" "spam" "[Gmail]/Spam" "sent" "[Gmail]/Sent Mail,[Gmail]/Drafts" "search" "[Gmail]/All Mail") }}
+{{- $accounts = append $accounts (dict "name" "gmail" "suffix" "-gmail" "secret" (printf "%s-butler-gmail-imap" $.Release.Name) "host" $.Values.butler.gmail.imapHost "stateDir" "/data/butler/gmail" "spam" "[Gmail]/Spam" "sent" "[Gmail]/Sent Mail,[Gmail]/Drafts" "search" "[Gmail]/All Mail" "smtp" "smtp.gmail.com" "drafts" "[Gmail]/Drafts" "sentFolder" "") }}
 {{- end }}
 {{- range $acct := $accounts }}
 {{- range $job := list (dict "name" "sort" "schedule" $.Values.butler.sortSchedule) (dict "name" "maint" "schedule" $.Values.butler.maintSchedule) }}
@@ -60,6 +60,12 @@ spec:
                   value: {{ $acct.sent | quote }}
                 - name: SEARCH_FOLDERS
                   value: {{ $acct.search | quote }}
+                - name: SMTP_HOST
+                  value: {{ $acct.smtp | quote }}
+                - name: DRAFTS_FOLDER
+                  value: {{ $acct.drafts | quote }}
+                - name: SENT_FOLDER
+                  value: {{ $acct.sentFolder | quote }}
                 - name: HOME
                   value: /tmp
                 - name: PIP_NO_CACHE_DIR
@@ -69,6 +75,12 @@ spec:
               envFrom:
                 - secretRef:
                     name: {{ $acct.secret }}
+                # Telegram bot token + chat id: the sorter sends reply drafts and their send codes directly,
+                # so the code never passes through hermes
+                - secretRef:
+                    name: {{ $.Release.Name }}-secret
+                - configMapRef:
+                    name: {{ $.Release.Name }}-config
               resources:
                 requests:
                   cpu: 50m
