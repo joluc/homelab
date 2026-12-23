@@ -347,5 +347,5 @@ spec:
           labels:
             severity: critical
           annotations:
-            summary: "Hermes is down"
+            summary: "Bjørn (hermes-agent) is down"
             description: No Telegram replies, triage or digest until the hermes-agent pod is running again.

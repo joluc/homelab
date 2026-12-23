@@ -442,7 +442,7 @@ def draft_reply(conn, req: dict) -> str:
     if not DRY:
         conn.imap.append(c.quote(enc(DRAFTS_FOLDER)), "(\\Draft)", None, msg.as_bytes())
     telegram(f"📝 Draft reply ({ACCOUNT})\nTo: {to_name or to_addr} <{to_addr}>\nSubject: {msg['Subject']}\n\n{body}\n\n"
-             f"To send it, reply:  send {code}\nTo change it, tell Hermes what to change. Also in your Drafts folder.")
+             f"To send it, reply:  send {code}\nTo change it, tell Bjørn what to change. Also in your Drafts folder.")
     return f"draft ready, code sent to Jonathan via Telegram (id {did})"
 
 
@@ -463,7 +463,7 @@ def send_draft(conn, req: dict) -> str:
         fails.append(time.time())
         save(fails_path, fails)
         if len(fails) >= 5:
-            telegram("⚠️ Mail sending locked for 24h: 5 wrong send codes today. If that wasn't you, check Hermes.")
+            telegram("⚠️ Mail sending locked for 24h: 5 wrong send codes today. If that wasn't you, check Bjørn (hermes-agent).")
         return "rejected: no pending draft with this code"
     sent_today = [x for x in (load(f, {}) for f in glob.glob(os.path.join(DRAFTS, "*.json")))
                   if x.get("status") == "sent" and time.time() - x.get("sent_at", 0) < 86400]
