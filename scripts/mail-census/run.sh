@@ -7,7 +7,7 @@
 #   SCRIPT=tickets.py ./run.sh   ticket mails (PDF/pkpass) only
 #   SCRIPT=dryrun.py ./run.sh    dry run of the butler rules (plan.jsonl, nothing changed)
 #
-# The IMAP password is asked once and stored as Secret hermes-agent/mail-census-imap.
+# IMAP credentials: Secret hermes-agent/hermes-agent-butler-imap (from homelab-secrets).
 set -euo pipefail
 
 cd "$(dirname "$0")"
@@ -29,15 +29,10 @@ if [[ "${1:-}" == "--local" ]]; then
   exit
 fi
 
-if ! k -n "$NS" get secret mail-census-imap >/dev/null 2>&1; then
-  read -rsp "IMAP password for $IMAP_USER: " IMAP_PASSWORD; echo
-  k -n "$NS" create secret generic mail-census-imap \
-    --from-literal=IMAP_USER="$IMAP_USER" --from-literal=IMAP_PASSWORD="$IMAP_PASSWORD" >/dev/null
-  unset IMAP_PASSWORD
-  echo "created secret $NS/mail-census-imap"
-fi
+# IMAP credentials come from homelab-secrets (Secret hermes-agent-butler-imap, rendered by the hermes-agent chart)
+k -n "$NS" get secret hermes-agent-butler-imap >/dev/null || { echo "missing Secret hermes-agent-butler-imap (homelab-secrets)"; exit 1; }
 
-k -n "$NS" create configmap mail-census-script --from-file=census.py --from-file=tickets.py --from-file=dryrun.py --from-file=backup.py --from-file=execute.py \
+k -n "$NS" create configmap mail-census-script --from-file=census.py --from-file=tickets.py --from-file=dryrun.py --from-file=backup.py --from-file=execute.py --from-file=personal.json \
   --dry-run=client -o yaml | k apply -f - >/dev/null
 envsubst '${RUN_ID} ${MODE} ${SAMPLE_SENDERS} ${SCRIPT} ${EXECUTE}' < job.yaml | k apply -f -
 

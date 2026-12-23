@@ -47,7 +47,7 @@ spec:
               value: mxe97a.netcup.net
           envFrom:
             - secretRef:
-                name: mail-census-imap   # IMAP_USER, IMAP_PASSWORD
+                name: hermes-agent-butler-imap   # IMAP_USER, IMAP_PASSWORD
           resources:
             requests:
               cpu: 100m
