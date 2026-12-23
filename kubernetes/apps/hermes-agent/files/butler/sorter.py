@@ -2,6 +2,8 @@
 """Mail butler sorter: the only component with mail access. No AI involved.
 
 MODE=sort (every 15 min):
+  - read rule: only junk (Quarantine) and spam leave INBOX immediately; every other mail stays in INBOX until
+    it is read (\\Seen) and is filed on the next run after that (state "pending": uid -> target folder)
   - new INBOX mail (UID > last seen) is classified with the rules in dryrun.py
   - notifications -> Notifications (7-day rolling), marketing/unsubscribed/retention -> Quarantine,
     everything else -> its folder; uncertain mail stays in INBOX
@@ -53,6 +55,7 @@ LOG = os.path.join(STATE_DIR, "sorter-log.jsonl")
 COUNTS_CACHE = os.path.join(STATE_DIR, "sender-counts.json")
 FIRST_RUN_SINCE = os.environ.get("FIRST_RUN_SINCE", "23-Dec-2026")
 NO_QUEUE = {"Notifications", "Quarantine", "Spam"}
+IMMEDIATE = {"Quarantine", "Spam"}  # junk and spam leave INBOX right away; the rest waits until read
 REQUESTS = os.path.join(BUTLER_ROOT, "requests")
 ALLOWED_FOLDERS = ["INBOX", "Action", "Tickets", "Tickets/Past", "Finance", "Orders", "Travel & Mobility",
                    "Accounts & Security", "Domains & Hosting", "Newsletters", "Notifications", "Personal", "Quarantine", "Spam"]
@@ -168,10 +171,51 @@ def c_extract(raw: bytes):
     return c.extract_snippet(raw)
 
 
+def move_uids(conn, dest: str, uids: list[int]) -> None:
+    ensure_folder(conn, dest)
+    conn.imap.select("INBOX")
+    typ, resp = conn.imap.uid("MOVE", ",".join(map(str, uids)), c.quote(enc(dest)))
+    if typ != "OK":
+        raise SystemExit(f"MOVE to {dest} failed: {resp}")
+
+
+def file_read_pending(conn, state: dict) -> None:
+    """Move pending mails that have been read since the last run."""
+    pending = state.get("pending", {})
+    if not pending:
+        return
+    conn.imap.select("INBOX", readonly=DRY)
+    typ, data = conn.imap.uid("FETCH", ",".join(pending), "(UID FLAGS)")
+    present, seen = set(), set()
+    for item in data:
+        raw = item[0] if isinstance(item, tuple) else item
+        mm = re.search(rb"UID (\d+)", raw or b"")
+        if mm:
+            present.add(mm.group(1).decode())
+            if b"\\Seen" in raw:
+                seen.add(mm.group(1).decode())
+    moves: dict[str, list[int]] = {}
+    for uid in list(pending):
+        if uid not in present:
+            pending.pop(uid)  # moved or deleted by Jonathan
+        elif uid in seen:
+            moves.setdefault(pending.pop(uid), []).append(int(uid))
+    if moves and not DRY:
+        for dest, us in moves.items():
+            move_uids(conn, dest, us)
+    if moves:
+        c.log("filed after reading: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
+    state["pending"] = pending
+
+
 def sort_new(conn) -> None:
     state = load(STATE, {})
     typ, resp = conn.imap.status("INBOX", "(UIDVALIDITY)")
     uidvalidity = int(re.search(rb"UIDVALIDITY (\d+)", resp[0]).group(1))
+    if state.get("uidvalidity") == uidvalidity:
+        file_read_pending(conn, state)
+    else:
+        state["pending"] = {}
     conn.imap.select("INBOX", readonly=DRY)
     same = state.get("uidvalidity") == uidvalidity and state.get("last_uid")
     if same:
@@ -181,7 +225,13 @@ def sort_new(conn) -> None:
         typ, data = conn.imap.uid("SEARCH", None, f"SINCE {FIRST_RUN_SINCE}")
     uids = sorted(int(u) for u in data[0].split() if not same or int(u) > state["last_uid"])
     if not uids:
-        c.log("no new mail")
+        c.log(f"no new mail ({len(state.get('pending', {}))} waiting to be read)")
+        if not DRY:
+            if not state.get("last_uid"):
+                allu = conn.imap.uid("SEARCH", None, "ALL")[1][0].split()
+                state["last_uid"] = int(allu[-1]) if allu else 0
+            state["uidvalidity"] = uidvalidity
+            save(STATE, state)
         return
     known = d.known_correspondents(conn)
     sender_counts(conn)
@@ -220,19 +270,19 @@ def sort_new(conn) -> None:
         if log:
             log.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "uid": m["uid"], "dest": dest, "reason": reason,
                                   "from": sender, "subject": m["subject"][:120]}, ensure_ascii=False) + "\n")
-        if dest != "INBOX":
+        if dest in IMMEDIATE or (dest != "INBOX" and m["seen"]):
             moves.setdefault(dest, []).append(m["uid"])
+        elif dest != "INBOX":
+            state.setdefault("pending", {})[str(m["uid"])] = dest
     if log:
         log.close()
     if not DRY:
         for dest, us in moves.items():
-            ensure_folder(conn, dest)
-            conn.imap.select("INBOX")
-            typ, resp = conn.imap.uid("MOVE", ",".join(map(str, us)), c.quote(enc(dest)))
-            if typ != "OK":
-                raise SystemExit(f"MOVE to {dest} failed: {resp}")
-        save(STATE, {"uidvalidity": uidvalidity, "last_uid": max(uids), "updated": datetime.now(timezone.utc).isoformat()})
-    c.log(f"processed {len(msgs)} new mails: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
+            move_uids(conn, dest, us)
+        state.update({"uidvalidity": uidvalidity, "last_uid": max(uids), "updated": datetime.now(timezone.utc).isoformat()})
+        save(STATE, state)
+    c.log(f"processed {len(msgs)} new mails: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items())
+          + f"; {len(state.get('pending', {}))} waiting in INBOX until read")
 
 
 def find_message(conn, message_id: str) -> tuple[str, int] | None:
