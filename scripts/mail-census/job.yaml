@@ -1,0 +1,74 @@
+# One-off, read-only mailbox census. Not managed by ArgoCD; started via run.sh.
+# Runs on control-01 (VPS, stable uplink) and writes results to the hermes PVC
+# (/opt/data/butler/census/<RUN_ID>/) so the mail butler can use them later.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: mail-census-${RUN_ID}
+  namespace: hermes-agent
+  labels:
+    app.kubernetes.io/name: mail-census
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 14400
+  ttlSecondsAfterFinished: 604800
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mail-census
+    spec:
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: control-01
+      securityContext:
+        runAsUser: 10000
+        runAsGroup: 10000
+        runAsNonRoot: true
+      containers:
+        - name: census
+          image: python:3.13-slim
+          command: ["python3", "-I", "/script/${SCRIPT}"]
+          env:
+            - name: MODE
+              value: "${MODE}"
+            - name: OUTPUT_DIR
+              value: /data/butler/census/${RUN_ID}
+            - name: SAMPLE_SENDERS
+              value: "${SAMPLE_SENDERS}"
+            - name: EXECUTE
+              value: "${EXECUTE}"
+            - name: SOURCE
+              value: "${SOURCE}"
+            - name: FROM_RE
+              value: "${FROM_RE}"
+            - name: MAILTO
+              value: "${MAILTO}"
+            - name: IMAP_HOST
+              value: mxe97a.netcup.net
+          envFrom:
+            - secretRef:
+                name: mail-census-imap   # IMAP_USER, IMAP_PASSWORD
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 1000m
+              memory: 1536Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: script
+              mountPath: /script
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: script
+          configMap:
+            name: mail-census-script
+        - name: data
+          persistentVolumeClaim:
+            claimName: hermes-agent-data
