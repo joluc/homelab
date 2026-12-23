@@ -27,3 +27,16 @@ config:
   telegramAllowedUsers: ""  # will be overridden in homelab-secrets
   inferenceProvider: "openai-codex"
   inferenceModel: "gpt-6.3-astra"  # ChatGPT Plus Codex: gpt-5.5 dropped from the account model list (Dec 2026)
+
+# Mail butler (rules-only sorter CronJob with mail access; hermes only gets the queue and the Vikunja token)
+butler:
+  enabled: true
+  image: python:3.13-slim
+  imapHost: mxe97a.netcup.net        # cert is *.netcup.net; mail.<domain> fails TLS verification
+  imap:
+    user: ""                         # will be overridden in homelab-secrets
+    password: ""                     # will be overridden in homelab-secrets
+  vikunjaToken: ""                   # will be overridden in homelab-secrets
+  personal: {}                       # will be overridden in homelab-secrets (personal rule lists)
+  sortSchedule: "*/15 * * * *"
+  maintSchedule: "17 3 * * *"

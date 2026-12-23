@@ -15,6 +15,9 @@ spec:
     metadata:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.butler.enabled }}
+        checksum/butler: {{ include (print $.Template.BasePath "/butler-configmap.yaml") . | sha256sum }}
+        {{- end }}
       labels:
         app.kubernetes.io/name: {{ .Chart.Name }}
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -35,12 +38,27 @@ spec:
                 name: {{ .Release.Name }}-secret
             - configMapRef:
                 name: {{ .Release.Name }}-config
+            {{- if .Values.butler.enabled }}
+            # VIKUNJA_TOKEN only; hermes never gets mail credentials
+            - secretRef:
+                name: {{ .Release.Name }}-butler-hermes
+            {{- end }}
           volumeMounts:
             - name: data
               mountPath: /opt/data
+            {{- if .Values.butler.enabled }}
+            - name: butler-scripts
+              mountPath: /opt/data/scripts/butler
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
+        {{- if .Values.butler.enabled }}
+        - name: butler-scripts
+          configMap:
+            name: {{ .Release.Name }}-butler
+        {{- end }}
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Release.Name }}-data

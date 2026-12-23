@@ -1,0 +1,85 @@
+{{- if .Values.butler.enabled }}
+{{- range $job := list (dict "name" "sort" "schedule" $.Values.butler.sortSchedule) (dict "name" "maint" "schedule" $.Values.butler.maintSchedule) }}
+---
+# Mail butler sorter: the only component with mail access (rules, no AI).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ $.Release.Name }}-butler-{{ $job.name }}
+  labels:
+    app.kubernetes.io/name: {{ $.Chart.Name }}
+    app.kubernetes.io/component: mail-butler
+spec:
+  schedule: {{ $job.schedule | quote }}
+  timeZone: Europe/Berlin
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 600
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/component: mail-butler
+          annotations:
+            checksum/butler: {{ include (print $.Template.BasePath "/butler-configmap.yaml") $ | sha256sum }}
+            checksum/secrets: {{ include (print $.Template.BasePath "/butler-secrets.yaml") $ | sha256sum }}
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            {{- toYaml $.Values.nodeSelector | nindent 12 }}
+          securityContext:
+            runAsUser: 10000
+            runAsGroup: 10000
+            runAsNonRoot: true
+          containers:
+            - name: sorter
+              image: {{ $.Values.butler.image | quote }}
+              command: ["python3", "-I", "/script/sorter.py"]
+              env:
+                - name: MODE
+                  value: {{ $job.name | quote }}
+                - name: STATE_DIR
+                  value: /data/butler
+                - name: IMAP_HOST
+                  value: {{ $.Values.butler.imapHost | quote }}
+                - name: BUTLER_PERSONAL
+                  value: /config/personal.json
+              envFrom:
+                - secretRef:
+                    name: {{ $.Release.Name }}-butler-imap
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  cpu: 500m
+                  memory: 768Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: data
+                  mountPath: /data
+                - name: personal
+                  mountPath: /config
+                  readOnly: true
+          volumes:
+            - name: personal
+              secret:
+                secretName: {{ $.Release.Name }}-butler-personal
+            - name: script
+              configMap:
+                name: {{ $.Release.Name }}-butler
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ $.Release.Name }}-data
+{{- end }}
+{{- end }}
