@@ -50,6 +50,9 @@ spec:
             - name: butler-scripts
               mountPath: /opt/data/scripts/butler
               readOnly: true
+            - name: skill-mail-butler
+              mountPath: /opt/data/skills/productivity/mail-butler
+              readOnly: true
             {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
@@ -58,6 +61,9 @@ spec:
         - name: butler-scripts
           configMap:
             name: {{ .Release.Name }}-butler
+        - name: skill-mail-butler
+          configMap:
+            name: {{ .Release.Name }}-skill-mail-butler
         {{- end }}
         - name: data
           persistentVolumeClaim:

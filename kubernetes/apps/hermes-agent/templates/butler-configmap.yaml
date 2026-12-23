@@ -11,4 +11,15 @@ data:
   {{ base $path }}: |-
 {{ $.Files.Get $path | indent 4 }}
 {{- end }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-skill-mail-butler
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: mail-butler
+data:
+  SKILL.md: |-
+{{ .Files.Get "files/skills/mail-butler/SKILL.md" | indent 4 }}
 {{- end }}
