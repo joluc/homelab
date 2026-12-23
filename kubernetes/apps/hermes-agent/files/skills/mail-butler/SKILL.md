@@ -49,4 +49,16 @@ Request files go to `/opt/data/butler/requests/<unix-ts>-<uid>.json`:
 Allowed folders: INBOX, Action, Tickets, Tickets/Past, Finance, Orders, Travel & Mobility, Accounts & Security, Domains & Hosting, Newsletters, Notifications, Personal, Quarantine, Spam. Results appear in `requests/done/` with a `status`.
 
 ## Morning digest (07:30)
-Today and tomorrow from Termine, open and overdue tasks from Mail, the sorter summary from the script output, and anything still uncertain in INBOX worth a look. Five to ten lines.
+Only lines that have content; never write "no appointments", "nothing to review" or empty sections. Format:
+
+```
+God morgen ☀️
+🗓️ Today: Dentist 09:30 · Concert 20:00
+🗓️ Tomorrow: Flight BER → CPH 07:10
+✅ Pay electricity bill (due Fri) · Reply to Anna
+⚠️ #61375 unsubscribe bounced
+📬 Overnight: 14 filed, 2 in INBOX
+Hav en god dag
+```
+
+Appointments from Termine (today and tomorrow), open or overdue tasks from Mail (overdue first), warnings only when actionable, the sorter count from the script output as the last content line. On a quiet day: one line, e.g. "God morgen ☀️ Nothing needs you today. Hav en god dag".
