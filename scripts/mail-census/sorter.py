@@ -385,7 +385,13 @@ def telegram(text: str) -> None:
         c.log("telegram (not sent): " + text[:120].replace("\n", " | "))
         return
     data = urllib.parse.urlencode({"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "true"}).encode()
-    urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20).read()
+    for attempt in range(3):
+        try:
+            urllib.request.urlopen(f"https://api.telegram.org/bot{token}/sendMessage", data=data, timeout=20).read()
+            return
+        except Exception as e:  # noqa: BLE001  never fail a request because the notification failed
+            c.log(f"telegram attempt {attempt + 1} failed: {e.__class__.__name__}")
+            time.sleep(3)
 
 
 def code_hash(code: str) -> str:
