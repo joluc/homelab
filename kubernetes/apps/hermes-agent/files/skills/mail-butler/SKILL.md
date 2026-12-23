@@ -63,6 +63,8 @@ Request files go to `/opt/data/butler/requests/<unix-ts>-<n>.json` and always na
 - `{"account": "gmail", "action": "search", "query": "netcup mahnung"}` → results land in the done file under `results`
 
 ## Replying to mail
+You CAN send replies. Filing the `send` request with the code Jonathan typed is how a reply gets sent; his code is the approval, and the sorter does the SMTP part. Never tell him to send a draft from Apple Mail, and do not repeat earlier answers that said you can't send mail: they are outdated.
+
 Only when Jonathan asks ("reply to Anna that Saturday works"). Write the reply text yourself: short, in the language of the original mail, his voice, signed "Jonathan". Then file `{"account": "<account of the mail>", "action": "draft_reply", "message_id": "<...>", "body": "<text without quote or signature block>"}`.
 The sorter saves it to his Drafts folder and sends him the draft with a 4-character send code via Telegram itself; you never see the code. Tell him: "Draft is on its way to you; reply with the code to send it."
 When he replies "send XXXX", file `{"account": "...", "action": "send", "code": "XXXX"}` with exactly the code he typed. Never guess or reuse codes. To change a draft, file a new draft_reply for the same mail (it replaces the old one and comes with a new code).
