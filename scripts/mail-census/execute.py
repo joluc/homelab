@@ -36,7 +36,9 @@ CHUNK = 500
 
 
 def enc(name: str) -> str:
-    """IMAP modified UTF-7 for ASCII names: '&' must be written as '&-'."""
+    """IMAP modified UTF-7 for ASCII names: '&' must be written as '&-'. Spam maps to the account's junk folder."""
+    if name == "Spam":
+        name = os.environ.get("SPAM_FOLDER", "Spam")
     return name.replace("&", "&-")
 
 

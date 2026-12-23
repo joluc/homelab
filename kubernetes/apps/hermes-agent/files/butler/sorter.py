@@ -15,9 +15,14 @@ MODE=sort (every 15 min):
 MODE=maint (daily):
   - Notifications older than 7 days -> Quarantine
   - Tickets older than 45 days -> Tickets/Past
+Search requests: {"action": "search", "query": "netcup mahnung", "account": "gmail"} -> up to 10 matches
+  (sender, subject, date, folder, message_id, snippet) in requests/done/<file> under "results".
+Several accounts share one queue and one request channel; each item/request carries "account".
+PDF attachments of queued mails are converted to text (first 1500 chars, pypdf installed once on the PVC).
 DRY_RUN=1: classify and print, move nothing, write no queue files.
 
-Env: IMAP_* (as census.py), STATE_DIR (default /data/butler), DRY_RUN, MODE.
+Env: IMAP_* (as census.py), ACCOUNT (netcup|gmail), STATE_DIR (per account), BUTLER_ROOT (shared queue/requests),
+     SPAM_FOLDER, SENT_FOLDERS, DRY_RUN, MODE.
 """
 
 from __future__ import annotations
@@ -35,21 +40,69 @@ import dryrun as d  # noqa: E402
 import tickets as t  # noqa: E402
 
 MODE = os.environ.get("MODE", "sort")
+ACCOUNT = os.environ.get("ACCOUNT", "netcup")
+BUTLER_ROOT = os.environ.get("BUTLER_ROOT", "/data/butler")
+SPAM_FOLDER = os.environ.get("SPAM_FOLDER", "Spam")
+SEARCH_FOLDERS = [x for x in os.environ.get("SEARCH_FOLDERS", "").split(",") if x]
+PYLIB = os.path.join(BUTLER_ROOT, "pylib")
 DRY = os.environ.get("DRY_RUN") == "1"
 STATE_DIR = os.environ.get("STATE_DIR", "/data/butler")
 STATE = os.path.join(STATE_DIR, "sorter-state.json")
-QUEUE = os.path.join(STATE_DIR, "queue", "pending")
+QUEUE = os.path.join(BUTLER_ROOT, "queue", "pending")
 LOG = os.path.join(STATE_DIR, "sorter-log.jsonl")
 COUNTS_CACHE = os.path.join(STATE_DIR, "sender-counts.json")
 FIRST_RUN_SINCE = os.environ.get("FIRST_RUN_SINCE", "23-Dec-2026")
 NO_QUEUE = {"Notifications", "Quarantine", "Spam"}
-REQUESTS = os.path.join(STATE_DIR, "requests")
+REQUESTS = os.path.join(BUTLER_ROOT, "requests")
 ALLOWED_FOLDERS = ["INBOX", "Action", "Tickets", "Tickets/Past", "Finance", "Orders", "Travel & Mobility",
                    "Accounts & Security", "Domains & Hosting", "Newsletters", "Notifications", "Personal", "Quarantine", "Spam"]
 
 
 def enc(name: str) -> str:
+    if name == "Spam":
+        name = SPAM_FOLDER
     return name.replace("&", "&-")
+
+
+_existing: set[str] = set()
+
+
+def ensure_folder(conn, name: str) -> None:
+    """Create a target folder/label if missing (Gmail starts without the butler labels)."""
+    if not _existing:
+        _existing.update(f["name"] for f in c.list_folders(conn.imap))
+    e = enc(name)
+    if e not in _existing and not DRY:
+        conn.imap.create(c.quote(e))
+        conn.imap.subscribe(c.quote(e))
+        _existing.add(e)
+
+
+def pdf_texts(raw: bytes, limit: int = 1500) -> str:
+    """Text of PDF attachments (invoices, dunning notices, tickets) so hermes sees amounts and deadlines."""
+    if b"application/pdf" not in raw[:2_000_000].lower() and b".pdf" not in raw[:2_000_000].lower():
+        return ""
+    try:
+        if not os.path.isdir(os.path.join(PYLIB, "pypdf")):
+            import subprocess
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--no-cache-dir", "--target", PYLIB, "pypdf"],
+                           check=True, capture_output=True, timeout=120)
+        if PYLIB not in sys.path:
+            sys.path.insert(0, PYLIB)
+        import io
+        from email import message_from_bytes, policy
+        from pypdf import PdfReader
+        out = []
+        for part in message_from_bytes(raw, policy=policy.default).walk():
+            fn = (part.get_filename() or "")
+            if fn.lower().endswith(".pdf") or part.get_content_type() == "application/pdf":
+                txt = "\n".join((pg.extract_text() or "") for pg in PdfReader(io.BytesIO(part.get_payload(decode=True))).pages[:3])
+                out.append(f"[{fn}] " + re.sub(r"[ \t]+", " ", txt).strip())
+            if sum(len(x) for x in out) > limit:
+                break
+        return "\n".join(out)[:limit]
+    except Exception as e:  # noqa: BLE001
+        return f"(pdf text unavailable: {e.__class__.__name__})"
 
 
 def load(path, default):
@@ -96,15 +149,17 @@ def live_target(action: str, target: str, reason: str) -> str:
     return target
 
 
-def snippet(conn, uid: int) -> tuple[str, list[str], str]:
-    typ, data = conn.imap.uid("FETCH", str(uid), "(BODY.PEEK[]<0.65536>)")
+def snippet(conn, uid: int, with_pdf: bool = False) -> tuple[str, list[str], str, str]:
+    part = "BODY.PEEK[]" if with_pdf else "BODY.PEEK[]<0.65536>"
+    typ, data = conn.imap.uid("FETCH", str(uid), f"({part})")
     raw = next((it[1] for it in data if isinstance(it, tuple)), b"")
     try:
         text, atts = c_extract(raw)
     except Exception as e:  # noqa: BLE001
         text, atts = f"(could not parse: {e.__class__.__name__})", []
     mid = re.search(rb"(?im)^message-id:\s*(<[^>\r\n]+>)", raw)
-    return text, atts, mid.group(1).decode(errors="replace") if mid else ""
+    pdf = pdf_texts(raw) if with_pdf and len(raw) < 15_000_000 else ""
+    return text, atts, mid.group(1).decode(errors="replace") if mid else "", pdf
 
 
 def c_extract(raw: bytes):
@@ -152,16 +207,18 @@ def sort_new(conn) -> None:
         sender = d.real_sender(m["from_addr"])
         c.log(f"  {dest:22} {reason[:34]:34} {sender[:34]:34} {m['subject'][:50]}")
         if dest not in NO_QUEUE:
-            text, atts, mid = snippet(conn, m["uid"])
-            item = {"uid": m["uid"], "uidvalidity": uidvalidity, "message_id": mid, "folder": dest, "reason": reason,
+            has_pdf = t.has_attachment(bss.get(m["uid"], ""))[0]
+            text, atts, mid, pdf = snippet(conn, m["uid"], with_pdf=has_pdf)
+            item = {"account": ACCOUNT, "uid": m["uid"], "uidvalidity": uidvalidity, "message_id": mid, "folder": dest, "reason": reason,
+                    "pdf_text": pdf,
                     "from": sender, "from_name": m["from_name"], "subject": m["subject"],
                     "date": m["date"].isoformat() if m["date"] else "", "attachments": atts, "snippet": text}
             if not DRY:
-                path = os.path.join(QUEUE, f"{int(time.time())}-{m['uid']}.json")
+                path = os.path.join(QUEUE, f"{int(time.time())}-{ACCOUNT}-{m['uid']}.json")
                 json.dump(item, open(path + ".tmp", "w"), ensure_ascii=False, indent=1)
                 os.replace(path + ".tmp", path)
         if log:
-            log.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "uid": m["uid"], "dest": dest, "reason": reason,
+            log.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "uid": m["uid"], "dest": dest, "reason": reason,
                                   "from": sender, "subject": m["subject"][:120]}, ensure_ascii=False) + "\n")
         if dest != "INBOX":
             moves.setdefault(dest, []).append(m["uid"])
@@ -169,6 +226,8 @@ def sort_new(conn) -> None:
         log.close()
     if not DRY:
         for dest, us in moves.items():
+            ensure_folder(conn, dest)
+            conn.imap.select("INBOX")
             typ, resp = conn.imap.uid("MOVE", ",".join(map(str, us)), c.quote(enc(dest)))
             if typ != "OK":
                 raise SystemExit(f"MOVE to {dest} failed: {resp}")
@@ -180,7 +239,7 @@ def find_message(conn, message_id: str) -> tuple[str, int] | None:
     mid = message_id.strip()
     if not re.fullmatch(r"<[^<>\s\"]{3,250}>", mid):
         return None
-    for folder in ALLOWED_FOLDERS:
+    for folder in ALLOWED_FOLDERS + SEARCH_FOLDERS:
         typ, _ = conn.imap.select(c.quote(enc(folder)))
         if typ != "OK":
             continue
@@ -201,17 +260,33 @@ def process_requests(conn) -> None:
     for f in files[:50]:
         try:
             req = json.load(open(f))
+        except ValueError:
+            req = {}
+        if req.get("account", "netcup") != ACCOUNT:
+            continue  # another account's sorter handles it
+        try:
             action, mid = req.get("action"), req.get("message_id", "")
-            found = find_message(conn, mid)
-            if not found:
+            if action == "search":
+                req["results"] = search(conn, str(req.get("query", "")))
+                status = f"{len(req['results'])} result(s)"
+                found = None
+            else:
+                found = find_message(conn, mid)
+            if action == "search":
+                pass
+            elif not found:
                 status = "not found"
             elif action == "move" and req.get("folder") in ALLOWED_FOLDERS:
                 src, uid = found
+                conn.imap.select(c.quote(enc(src)))
+                ensure_folder(conn, req["folder"])
                 conn.imap.select(c.quote(enc(src)))
                 typ, _ = conn.imap.uid("MOVE", str(uid), c.quote(enc(req["folder"])))
                 status = f"moved {src} -> {req['folder']}: {typ}"
             elif action == "quarantine":
                 src, uid = found
+                conn.imap.select(c.quote(enc(src)))
+                ensure_folder(conn, "Quarantine")
                 conn.imap.select(c.quote(enc(src)))
                 typ, _ = conn.imap.uid("MOVE", str(uid), c.quote("Quarantine"))
                 status = f"quarantined from {src}: {typ}"
@@ -232,8 +307,38 @@ def process_requests(conn) -> None:
         c.log(f"request {os.path.basename(f)}: {status}")
         if not DRY:
             req["status"], req["processed"] = status, datetime.now(timezone.utc).isoformat()
-            json.dump(req, open(os.path.join(REQUESTS, "done", os.path.basename(f)), "w"), ensure_ascii=False, indent=1)
+            json.dump(req, open(os.path.join(REQUESTS, "done", os.path.basename(f)), "w"), ensure_ascii=False, indent=1, default=str)
             os.remove(f)
+
+
+def search(conn, query: str) -> list[dict]:
+    """Read-only search for hermes: every word must appear in sender or subject; last 2 years, newest first."""
+    words = [w for w in re.findall(r"[\w@.\-]{2,40}", query)][:5]
+    if not words:
+        return []
+    since = (datetime.now() - timedelta(days=730)).strftime("%d-%b-%Y")
+    results = []
+    for folder in (SEARCH_FOLDERS or ["INBOX"] + ALLOWED_FOLDERS[1:]):
+        typ, _ = conn.imap.select(c.quote(enc(folder)), readonly=True)
+        if typ != "OK":
+            continue
+        crit = ["SINCE", since]
+        for w in words:
+            crit += ["OR", "FROM", f'"{w}"', "SUBJECT", f'"{w}"']
+        typ, data = conn.imap.uid("SEARCH", None, *crit)
+        uids = sorted((int(u) for u in (data[0].split() if typ == "OK" and data[0] else [])), reverse=True)[:10]
+        if not uids:
+            continue
+        typ, data = conn.imap.uid("FETCH", ",".join(map(str, uids)), c.FETCH_ITEMS)
+        for m in c.parse_fetch(data):
+            text, atts, mid, pdf = snippet(conn, m["uid"], with_pdf=True)
+            results.append({"account": ACCOUNT, "folder": folder, "uid": m["uid"], "message_id": mid,
+                            "from": d.real_sender(m["from_addr"]), "subject": m["subject"],
+                            "date": m["date"].isoformat() if m["date"] else "", "attachments": atts,
+                            "snippet": text[:400], "pdf_text": pdf[:800]})
+        if len(results) >= 10:
+            break
+    return sorted(results, key=lambda r: r["date"], reverse=True)[:10]
 
 
 def maint(conn) -> None:

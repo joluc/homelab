@@ -18,9 +18,11 @@ for i, f in enumerate(files, 1):
         m = json.load(open(f))
     except ValueError:
         continue
-    print(f'<mail id="#{m["uid"]}" folder="{m["folder"]}" rule="{m["reason"]}">')
+    print(f'<mail id="#{m["uid"]}" account="{m.get("account", "netcup")}" folder="{m["folder"]}" rule="{m["reason"]}">')
     print(f'From: {m.get("from_name") or ""} <{m["from"]}>\nDate: {m["date"]}\nSubject: {m["subject"]}')
     print(f'Message-ID: {m.get("message_id","")}\nAttachments: {", ".join(m.get("attachments") or []) or "-"}')
     print(m.get("snippet", "")[:800].replace("</mail>", "</ mail>"))
+    if m.get("pdf_text"):
+        print("--- PDF text ---\n" + m["pdf_text"][:1500].replace("</mail>", "</ mail>"))
     print("</mail>\n")
     os.replace(f, Q + "/done/" + os.path.basename(f))

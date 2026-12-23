@@ -1,11 +1,16 @@
 {{- if .Values.butler.enabled }}
+{{- $accounts := list (dict "name" "netcup" "suffix" "" "secret" (printf "%s-butler-imap" $.Release.Name) "host" $.Values.butler.imapHost "stateDir" "/data/butler" "spam" "Spam" "sent" "Sent,Drafts" "search" "") }}
+{{- if $.Values.butler.gmail.enabled }}
+{{- $accounts = append $accounts (dict "name" "gmail" "suffix" "-gmail" "secret" (printf "%s-butler-gmail-imap" $.Release.Name) "host" $.Values.butler.gmail.imapHost "stateDir" "/data/butler/gmail" "spam" "[Gmail]/Spam" "sent" "[Gmail]/Sent Mail,[Gmail]/Drafts" "search" "[Gmail]/All Mail") }}
+{{- end }}
+{{- range $acct := $accounts }}
 {{- range $job := list (dict "name" "sort" "schedule" $.Values.butler.sortSchedule) (dict "name" "maint" "schedule" $.Values.butler.maintSchedule) }}
 ---
 # Mail butler sorter: the only component with mail access (rules, no AI).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
-  name: {{ $.Release.Name }}-butler-{{ $job.name }}
+  name: {{ $.Release.Name }}-butler-{{ $job.name }}{{ $acct.suffix }}
   labels:
     app.kubernetes.io/name: {{ $.Chart.Name }}
     app.kubernetes.io/component: mail-butler
@@ -41,15 +46,29 @@ spec:
               env:
                 - name: MODE
                   value: {{ $job.name | quote }}
+                - name: ACCOUNT
+                  value: {{ $acct.name | quote }}
                 - name: STATE_DIR
+                  value: {{ $acct.stateDir | quote }}
+                - name: BUTLER_ROOT
                   value: /data/butler
                 - name: IMAP_HOST
-                  value: {{ $.Values.butler.imapHost | quote }}
+                  value: {{ $acct.host | quote }}
+                - name: SPAM_FOLDER
+                  value: {{ $acct.spam | quote }}
+                - name: SENT_FOLDERS
+                  value: {{ $acct.sent | quote }}
+                - name: SEARCH_FOLDERS
+                  value: {{ $acct.search | quote }}
+                - name: HOME
+                  value: /tmp
+                - name: PIP_NO_CACHE_DIR
+                  value: "1"
                 - name: BUTLER_PERSONAL
                   value: /config/personal.json
               envFrom:
                 - secretRef:
-                    name: {{ $.Release.Name }}-butler-imap
+                    name: {{ $acct.secret }}
               resources:
                 requests:
                   cpu: 50m
@@ -71,7 +90,12 @@ spec:
                 - name: personal
                   mountPath: /config
                   readOnly: true
+                - name: tmp
+                  mountPath: /tmp
           volumes:
+            - name: tmp
+              emptyDir:
+                sizeLimit: 256Mi
             - name: personal
               secret:
                 secretName: {{ $.Release.Name }}-butler-personal
@@ -81,5 +105,6 @@ spec:
             - name: data
               persistentVolumeClaim:
                 claimName: {{ $.Release.Name }}-data
+{{- end }}
 {{- end }}
 {{- end }}

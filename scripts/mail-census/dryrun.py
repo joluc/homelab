@@ -216,7 +216,7 @@ def special_use(conn: c.Conn) -> str:
 
 def known_correspondents(conn: c.Conn) -> set[str]:
     known: set[str] = set()
-    for folder in ("Sent", "Drafts"):
+    for folder in [x for x in os.environ.get("SENT_FOLDERS", "Sent,Drafts").split(",") if x]:
         typ, data = conn.imap.select(c.quote(folder), readonly=True)
         if typ != "OK" or int(data[0]) == 0:
             continue

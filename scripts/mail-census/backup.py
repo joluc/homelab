@@ -151,6 +151,9 @@ def main() -> int:
     conn = c.Conn()
     conn.connect()
     folders = [f for f in c.list_folders(conn.imap) if "\\Noselect" not in f["flags"]]
+    only = [x.strip() for x in os.environ.get("BACKUP_FOLDERS", "").split(",") if x.strip()]
+    if only:  # e.g. Gmail: back up "[Gmail]/All Mail" only (labels are views of it)
+        folders = [f for f in folders if f["name"] in only or f["display"] in only]
     manifest = {"account": c.USER, "host": c.HOST, "started": datetime.now(timezone.utc).isoformat(), "folders": []}
     ok = True
     for f in folders:

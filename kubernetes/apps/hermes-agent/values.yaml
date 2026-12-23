@@ -36,6 +36,11 @@ butler:
   imap:
     user: ""                         # will be overridden in homelab-secrets
     password: ""                     # will be overridden in homelab-secrets
+  gmail:
+    enabled: true
+    imapHost: imap.gmail.com
+    user: ""                         # will be overridden in homelab-secrets
+    password: ""                     # will be overridden in homelab-secrets (app password)
   vikunjaToken: ""                   # will be overridden in homelab-secrets
   personal: {}                       # will be overridden in homelab-secrets (personal rule lists)
   sortSchedule: "*/15 * * * *"
