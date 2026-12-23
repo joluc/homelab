@@ -26,6 +26,7 @@ Before creating a task, search Vikunja for the Message-ID or title to avoid dupl
 - Title: verb first for Mail ("Pay netcup invoice nc-123 (53,30 €)"), event name for Termine ("Flight BER → CPH EW8072").
 - Description: sender, account, subject, mail date, `Message-ID: <...>`, the facts (amount, reference, deadline, consequence if missed), how to act.
 - Due date when the mail or PDF names one; priority 4 for dunning notices and deadlines within 7 days.
+- Termine: always set `due_date` to the start time as well (plus `start_date`/`end_date`). Jonathan sees Vikunja via CalDAV in iOS Reminders/Calendar, which only shows the due date.
 - In Telegram, refer to a task by project and exact title (`Mail → Pay netcup invoice (53,30 €)`) so Jonathan can find it in the Vikunja app. No links: his iPhone app cannot open them.
 
 ## Telegram message
