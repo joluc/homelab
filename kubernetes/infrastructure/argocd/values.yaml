@@ -28,7 +28,7 @@ argo-cd:
         enabled: true
     resources:
       limits:
-        cpu: 500m
+        cpu: "1"          # was 500m: CPUThrottlingHigh at ~98% (Sigrid, 2026-12-24)
         memory: 2Gi
       requests:
         cpu: 100m
