@@ -1,0 +1,39 @@
+image:
+  repository: nousresearch/hermes-agent
+  tag: v2026.9.24
+  pullPolicy: Always
+
+nodeSelector:
+  kubernetes.io/hostname: control-01
+
+kubectl:
+  version: v1.34.4
+  sha256: d50c359d95e0841eaad08ddc27c7be37cba8fdccfba5c8e2ded65e121ff112db   # linux/amd64
+
+config:
+  inferenceProvider: openrouter
+  inferenceModel: anthropic/claude-sonnet-5.6
+  telegramAllowedUsers: ""      # will be overridden in homelab-secrets
+  timezone: Europe/Berlin
+
+secrets:
+  openrouterApiKey: ""          # will be overridden in homelab-secrets
+  telegramBotToken: ""          # will be overridden in homelab-secrets (own bot, not Bjørn's)
+  opsKey: ""                    # will be overridden in homelab-secrets (HMAC key for confirm codes, broker only)
+
+resources:
+  requests:
+    cpu: 200m
+    memory: 512Mi
+  limits:
+    cpu: 1500m
+    memory: 2Gi
+
+persistence:
+  storageClass: local-path
+  size: 2Gi
+
+ops:
+  image: python:3.13-slim
+  # Namespaces the broker never touches
+  protectedNamespaces: "kube-system,argocd,sigrid"

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: sigrid
+version: 1.0.0
+description: Sigrid, the homelab Kubernetes admin (Hermes agent) with a guarded ops broker
+type: application
+appVersion: "latest"

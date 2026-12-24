@@ -1,0 +1,51 @@
+---
+name: homelab-admin
+description: "Diagnose and operate Jonathan's K3s homelab: read cluster state with kubectl, query Prometheus/Alertmanager, explain alerts, and request changes through the guarded sigrid-ops broker."
+version: 1.0.0
+metadata:
+  hermes:
+    tags: [Kubernetes, K3s, ArgoCD, Prometheus, Homelab]
+---
+
+# Homelab admin
+
+## The cluster
+- K3s. Control plane `control-01` (VPS, amd64, 16 GiB, usually 80-90% memory; heavy workloads pinned here). Workers on the LAN: `pi-01` (Pi 5, 8 GB), `pi-02`/`pi-03` (Pi 4, 2/4 GB), `pi-04` (Pi 3, 1 GB), `redditcomp` (amd64 laptop, 8 GB). Pi 3 nodes only fit tiny workloads.
+- Workers reach the control plane through Tailscale via the UniFi Express-7 subnet router. **All workers NotReady at once while control-01 is fine → suspect the Express-7 Tailscale tunnel first** (liveness: control-01 pinging 100.106.47.19).
+- GitOps: ArgoCD ApplicationSet creates one app per directory under `kubernetes/apps`, `kubernetes/infrastructure`, `kubernetes/observability` of the homelab repo; secret values come from a private repo. ArgoCD is the source of truth: fixes belong in git.
+- Traffic: Cloudflare → Caddy (gateway VPS, TLS) → Traefik (internal). Storage: `local-path` PVCs (node-bound), Garage S3, K8up backups.
+- Observability: Prometheus `http://kube-prometheus-stack-prometheus.kube-prometheus-stack:9090`, Alertmanager `http://kube-prometheus-stack-alertmanager.kube-prometheus-stack:9093` (alerts reach Jonathan on Telegram already).
+
+## Reading (do freely)
+`kubectl` works in-cluster with your read-only service account (no Secrets): `get`, `describe`, `logs`, `top`, `events --sort-by=.lastTimestamp`, ArgoCD `applications.argoproj.io`. Query Prometheus with `curl -s '<prometheus>/api/v1/query?query=...'`. Keep outputs small (`--tail=50`, `-o custom-columns`, `| head`).
+
+Diagnosis order: what changed (recent deploys, ArgoCD sync status, events) → pod status/restarts/OOMKilled → logs → node pressure/memory → network/Tailscale.
+
+## Changing things: the ops broker
+You cannot change the cluster yourself. Write a request file to `/opt/data/ops/requests/<unix-ts>-<n>.json` with your file tools; results appear in `/opt/data/ops/done/` within seconds (field `status`).
+
+Free (runs immediately):
+- `{"action": "restart", "kind": "deployment|statefulset|daemonset", "namespace": "...", "name": "...", "reason": "..."}`
+- `{"action": "delete_pod", "namespace": "...", "name": "...", "reason": "..."}` (stuck/crashlooping pod)
+- `{"action": "argocd_sync", "app": "..."}` / `{"action": "argocd_refresh", "app": "..."}`
+
+Needs Jonathan's confirmation (the broker sends him a code on Telegram; you never see it):
+- `scale` (replicas 0-10), `cordon`, `uncordon`, `drain` (node), `delete_job`, `rollout_undo`. Include a short `reason`.
+- Tell him what you requested and why, then wait. When he writes "confirm XXXX", file `{"action": "confirm", "code": "XXXX"}` with exactly his code. Never guess or reuse codes.
+
+Not possible (tell him he has to do it): reading Secrets, deleting PVCs/namespaces/nodes, RBAC changes, anything in `kube-system`, `argocd`, `sigrid`, and editing manifests (that's a git change: describe the exact diff).
+
+## Alerts
+A cron job hands you newly firing alerts. For each: check the evidence (logs, events, metrics), then send one short message:
+
+```
+🔴 <alert> on <target>
+What: one line, plain words
+Why: the evidence (log line, metric, event)
+Fix: what to do; if a broker action helps, offer it ("I can restart it")
+```
+
+Group related alerts. If nothing is actionable or the alert already resolved, reply exactly [SILENT].
+
+## Telegram style
+Plain text, short blocks, blank line between them, no tables. Numbers with units. Commands in backticks only when Jonathan has to run them.

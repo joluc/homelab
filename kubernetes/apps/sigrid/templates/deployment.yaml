@@ -1,0 +1,123 @@
+{{- define "sigrid.kubectlInit" -}}
+- name: kubectl
+  image: {{ .Values.ops.image }}
+  command: ["python3", "-I", "-c"]
+  args:
+    - |
+      import hashlib, os, urllib.request
+      dst = "/tools/kubectl"
+      want = "{{ .Values.kubectl.sha256 }}"
+      if not (os.path.exists(dst) and hashlib.sha256(open(dst, "rb").read()).hexdigest() == want):
+          data = urllib.request.urlopen("https://dl.k8s.io/release/{{ .Values.kubectl.version }}/bin/linux/amd64/kubectl", timeout=120).read()
+          assert hashlib.sha256(data).hexdigest() == want, "kubectl checksum mismatch"
+          open(dst, "wb").write(data); os.chmod(dst, 0o755)
+      print("kubectl ready")
+  securityContext:
+    runAsUser: 10000
+    allowPrivilegeEscalation: false
+    capabilities: {drop: ["ALL"]}
+  volumeMounts:
+    - {name: tools, mountPath: /tools}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: {{ .Release.Name }}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: {{ .Release.Name }}}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      initContainers:
+        {{- include "sigrid.kubectlInit" . | nindent 8 }}
+        - name: soul
+          image: {{ .Values.ops.image }}
+          command: ["sh", "-c", "mkdir -p /opt/data && cp /files/SOUL.md /opt/data/SOUL.md && chown 10000:10000 /opt/data /opt/data/SOUL.md"]
+          volumeMounts:
+            - {name: data, mountPath: /opt/data}
+            - {name: files, mountPath: /files}
+      containers:
+        - name: hermes
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["gateway", "run"]
+          env:
+            - name: PATH
+              value: /opt/tools:/opt/hermes/bin:/opt/hermes/.venv/bin:/opt/data/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+          envFrom:
+            - secretRef: {name: {{ .Release.Name }}-secret}
+            - configMapRef: {name: {{ .Release.Name }}-config}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - {name: data, mountPath: /opt/data}
+            - {name: tools, mountPath: /opt/tools, readOnly: true}
+            - {name: files, mountPath: /opt/data/scripts/sigrid, readOnly: true}
+            - {name: skill, mountPath: /opt/data/skills/devops/homelab-admin, readOnly: true}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: {{ .Release.Name }}-data}}
+        - {name: tools, emptyDir: {}}
+        - {name: files, configMap: {name: {{ .Release.Name }}-files}}
+        - {name: skill, configMap: {name: {{ .Release.Name }}-skill-homelab-admin}}
+---
+# Broker: no AI. Applies allowlisted actions from /data/ops/requests; confirm-tier actions need a code
+# that it sends to Jonathan via Telegram itself (Sigrid never sees it).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-ops
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: {{ .Release.Name }}-ops}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: {{ .Release.Name }}-ops}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Release.Name }}-ops
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      securityContext: {runAsUser: 10000, runAsGroup: 10000, runAsNonRoot: true}
+      initContainers:
+        {{- include "sigrid.kubectlInit" . | nindent 8 }}
+      containers:
+        - name: ops
+          image: {{ .Values.ops.image }}
+          command: ["python3", "-I", "-u", "/files/ops.py"]
+          env:
+            - {name: OPS_DIR, value: /data/ops}
+            - {name: KUBECTL, value: /tools/kubectl}
+            - {name: PROTECTED_NAMESPACES, value: {{ .Values.ops.protectedNamespaces | quote }}}
+          envFrom:
+            - secretRef: {name: {{ .Release.Name }}-ops}
+          resources:
+            requests: {cpu: 20m, memory: 48Mi}
+            limits: {cpu: 300m, memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          volumeMounts:
+            - {name: data, mountPath: /data}
+            - {name: tools, mountPath: /tools, readOnly: true}
+            - {name: files, mountPath: /files, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+      volumes:
+        - {name: data, persistentVolumeClaim: {claimName: {{ .Release.Name }}-data}}
+        - {name: tools, emptyDir: {}}
+        - {name: files, configMap: {name: {{ .Release.Name }}-files}}
+        - {name: tmp, emptyDir: {}}

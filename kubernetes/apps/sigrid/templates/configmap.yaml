@@ -1,0 +1,29 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+data:
+  TELEGRAM_ALLOWED_USERS: {{ .Values.config.telegramAllowedUsers | quote }}
+  HERMES_INFERENCE_PROVIDER: {{ .Values.config.inferenceProvider | quote }}
+  HERMES_INFERENCE_MODEL: {{ .Values.config.inferenceModel | quote }}
+  HERMES_TIMEZONE: {{ .Values.config.timezone | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-files
+data:
+{{- range $path, $_ := .Files.Glob "files/scripts/*" }}
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
+  SOUL.md: |-
+{{ .Files.Get "files/SOUL.md" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-skill-homelab-admin
+data:
+  SKILL.md: |-
+{{ .Files.Get "files/skills/homelab-admin/SKILL.md" | indent 4 }}
