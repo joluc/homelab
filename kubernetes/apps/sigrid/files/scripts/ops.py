@@ -14,6 +14,11 @@ Confirm actions (the broker sends Jonathan a 4-char code via Telegram; Sigrid ne
   {"action": "delete_job", "namespace": "...", "name": "..."}
   {"action": "rollout_undo", "kind": "deployment|statefulset|daemonset", "namespace": "...", "name": "..."}
   then {"action": "confirm", "code": "K7Q2"} with the code Jonathan typed.
+Alertmanager (only the broker can reach it; a NetworkPolicy blocks Sigrid):
+  every 30s the broker writes OPS_DIR/state/alerts.json and state/silences.json for Sigrid to read.
+  {"action": "silence", "matchers": {"alertname": "...", "namespace": "..."}, "hours": 4, "reason": "..."}
+     exact-match labels only, alertname required; up to 24h free (Jonathan is notified), 24h-7d needs a code.
+  {"action": "unsilence", "id": "..."}   only silences created by Sigrid.
 Never: Secrets, deleting PVCs/namespaces/nodes, RBAC, anything in PROTECTED_NAMESPACES.
 Only the broker's own service account (RBAC) can do these verbs at all.
 """
@@ -38,7 +43,11 @@ KUBECTL = os.environ.get("KUBECTL", "kubectl")
 KEY = os.environ.get("OPS_KEY", "").encode()
 PROTECTED = {n.strip() for n in os.environ.get("PROTECTED_NAMESPACES", "").split(",") if n.strip()}
 NAME = re.compile(r"^[a-z0-9]([-a-z0-9.]{0,251}[a-z0-9])?$")
-FREE = {"restart", "delete_pod", "argocd_sync", "argocd_refresh"}
+FREE = {"restart", "delete_pod", "argocd_sync", "argocd_refresh", "silence", "unsilence"}
+AM = os.environ.get("ALERTMANAGER_URL", "http://kube-prometheus-stack-alertmanager.kube-prometheus-stack:9093")
+STATE = os.path.join(OPS_DIR, "state")
+LABEL_VALUE = re.compile(r"^[A-Za-z0-9_.:/@-]{1,128}$")
+LABEL_NAME = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$")
 CONFIRM = {"scale", "cordon", "uncordon", "drain", "delete_job", "rollout_undo"}
 KINDS = {"deployment", "statefulset", "daemonset"}
 
@@ -69,6 +78,40 @@ def kubectl(*args: str) -> str:
     return out[-1500:]
 
 
+def am(method: str, path: str, body: dict | None = None):
+    data = json.dumps(body).encode() if body is not None else None
+    r = urllib.request.Request(AM + path, data=data, method=method, headers={"Content-Type": "application/json"})
+    with urllib.request.urlopen(r, timeout=15) as resp:
+        raw = resp.read()
+        return json.loads(raw) if raw else {}
+
+
+def snapshot() -> None:
+    os.makedirs(STATE, exist_ok=True)
+    alerts = am("GET", "/api/v2/alerts?active=true&silenced=false&inhibited=false")
+    sil = [{"id": x["id"], "matchers": x["matchers"], "endsAt": x["endsAt"], "createdBy": x.get("createdBy"),
+            "comment": x.get("comment", "")[:200]} for x in am("GET", "/api/v2/silences") if x["status"]["state"] == "active"]
+    for name, obj in (("alerts.json", alerts), ("silences.json", sil)):
+        tmp = os.path.join(STATE, name + ".tmp")
+        json.dump(obj, open(tmp, "w"))
+        os.replace(tmp, os.path.join(STATE, name))
+
+
+def check_silence(req: dict) -> float:
+    m = req.get("matchers")
+    if not isinstance(m, dict) or "alertname" not in m or not 1 <= len(m) <= 5:
+        raise ValueError("matchers must be a dict with alertname and at most 5 labels")
+    for k, v in m.items():
+        if not LABEL_NAME.match(str(k)) or not LABEL_VALUE.match(str(v)):
+            raise ValueError(f"invalid matcher {k}")
+    hours = float(req.get("hours", 0))
+    if not 0.25 <= hours <= 168:
+        raise ValueError("hours must be 0.25..168")
+    if not str(req.get("reason", "")).strip():
+        raise ValueError("a reason is required")
+    return hours
+
+
 def check_names(req: dict) -> None:
     for k in ("namespace", "name", "node", "app"):
         if k in req and not NAME.match(str(req[k])):
@@ -89,6 +132,9 @@ def describe(req: dict) -> str:
         return f"delete job {req['namespace']}/{req['name']}"
     if a == "rollout_undo":
         return f"roll back {req['kind']} {req['namespace']}/{req['name']} to the previous version"
+    if a == "silence":
+        labels = ", ".join(f"{k}={v}" for k, v in req["matchers"].items())
+        return f"silence {labels} for {req['hours']:g}h"
     return a
 
 
@@ -116,6 +162,27 @@ def execute(req: dict) -> str:
         return kubectl("-n", req["namespace"], "delete", "job", req["name"], "--wait=false")
     if a == "rollout_undo":
         return kubectl("-n", req["namespace"], "rollout", "undo", f"{req['kind']}/{req['name']}")
+    if a == "silence":
+        hours = check_silence(req)
+        now = time.time()
+        iso = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+        r = am("POST", "/api/v2/silences", {
+            "matchers": [{"name": k, "value": str(v), "isRegex": False, "isEqual": True} for k, v in req["matchers"].items()],
+            "startsAt": iso(now), "endsAt": iso(now + hours * 3600), "createdBy": "sigrid", "comment": str(req["reason"])[:300]})
+        telegram(f"🔕 Sigrid silenced {describe(req)[8:]}\nWhy: {str(req['reason'])[:300]}\nTo lift it, tell Sigrid \"unsilence\".")
+        snapshot()
+        return f"silence {r.get('silenceID')}"
+    if a == "unsilence":
+        sid = str(req.get("id", ""))
+        if not re.fullmatch(r"[0-9a-f-]{36}", sid):
+            raise ValueError("invalid silence id")
+        sil = am("GET", f"/api/v2/silence/{sid}")
+        if sil.get("createdBy") != "sigrid":
+            raise ValueError("only silences created by Sigrid can be lifted")
+        am("DELETE", f"/api/v2/silence/{sid}")
+        telegram(f"🔔 Sigrid lifted a silence: {', '.join(m['name'] + '=' + m['value'] for m in sil.get('matchers', []))}")
+        snapshot()
+        return f"silence {sid} expired"
     raise ValueError("unknown action")
 
 
@@ -152,7 +219,8 @@ def handle(req: dict) -> str:
     if a not in FREE | CONFIRM:
         return "rejected: action not allowed"
     check_names(req)
-    if a in FREE:
+    long_silence = a == "silence" and check_silence(req) > 24
+    if a in FREE and not long_silence:
         out = execute(req)
         return f"done: {out[:300]}"
     if not KEY:
@@ -160,7 +228,7 @@ def handle(req: dict) -> str:
     code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
     os.makedirs(PENDING, exist_ok=True)
     pid = f"{int(time.time())}-{secrets.token_hex(3)}"
-    clean = {k: req[k] for k in ("action", "kind", "namespace", "name", "node", "replicas") if k in req}
+    clean = {k: req[k] for k in ("action", "kind", "namespace", "name", "node", "replicas", "matchers", "hours", "reason") if k in req}
     json.dump({"id": pid, "code_hmac": code_hash(code), "created": time.time(), "request": clean},
               open(os.path.join(PENDING, pid + ".json"), "w"))
     reason = str(req.get("reason", ""))[:300]
@@ -172,7 +240,14 @@ def main() -> None:
     for d in (REQ, DONE, PENDING):
         os.makedirs(d, exist_ok=True)
     log(f"sigrid-ops ready, protected namespaces: {sorted(PROTECTED)}")
+    last_snap = 0.0
     while True:
+        if time.time() - last_snap > 30:
+            try:
+                snapshot()
+            except Exception as e:  # noqa: BLE001
+                log(f"alertmanager snapshot failed: {e.__class__.__name__}")
+            last_snap = time.time()
         for f in sorted(glob.glob(os.path.join(REQ, "*.json")))[:20]:
             try:
                 req = json.load(open(f))

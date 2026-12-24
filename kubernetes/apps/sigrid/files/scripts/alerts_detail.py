@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """cron --script: details of currently firing alerts for Sigrid's diagnosis."""
-import json, urllib.request
-AM = "http://kube-prometheus-stack-alertmanager.kube-prometheus-stack:9093/api/v2/alerts?active=true&silenced=false&inhibited=false"
+import json
+SNAP = "/opt/data/ops/state/alerts.json"  # written by sigrid-ops every 30s; Sigrid cannot reach Alertmanager
 IGNORE = {"Watchdog", "InfoInhibitor"}
-alerts = [a for a in json.load(urllib.request.urlopen(AM, timeout=15)) if a["labels"].get("alertname") not in IGNORE]
+alerts = [a for a in json.load(open(SNAP)) if a["labels"].get("alertname") not in IGNORE]
 if not alerts:
     print("NO_FIRING_ALERTS")
 for a in alerts:
@@ -13,3 +13,12 @@ for a in alerts:
     for k in ("summary", "description"):
         if an.get(k):
             print(f"  {k}: " + an[k].strip().replace("\n", " ")[:400])
+
+try:
+    sil = json.load(open("/opt/data/ops/state/silences.json"))
+except (OSError, ValueError):
+    sil = []
+if sil:
+    print("\nActive silences:")
+    for x in sil:
+        print(f"- id={x['id']} by={x.get('createdBy')} until={x['endsAt'][:16]} " + ", ".join(m["name"] + "=" + m["value"] for m in x["matchers"]) + f" ({x.get('comment', '')[:80]})")

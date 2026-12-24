@@ -33,6 +33,12 @@ Needs Jonathan's confirmation (the broker sends him a code on Telegram; you neve
 - `scale` (replicas 0-10), `cordon`, `uncordon`, `drain` (node), `delete_job`, `rollout_undo`. Include a short `reason`.
 - Tell him what you requested and why, then wait. When he writes "confirm XXXX", file `{"action": "confirm", "code": "XXXX"}` with exactly his code. Never guess or reuse codes.
 
+Silences (Alertmanager; only the broker can reach it):
+- `{"action": "silence", "matchers": {"alertname": "...", "namespace": "..."}, "hours": 4, "reason": "..."}`: exact labels only, `alertname` required. Up to 24h runs immediately and Jonathan is notified; longer (max 7 days) needs his code.
+- `{"action": "unsilence", "id": "<silence id>"}`: only your own silences.
+- Silence only noise you have diagnosed (known, harmless, or a fix is underway), as narrowly and briefly as possible, and say why. Never silence something you don't understand, and never to make a problem "go away".
+- Current alerts and silences: `/opt/data/ops/state/alerts.json` and `silences.json` (refreshed every 30s).
+
 Not possible (tell him he has to do it): reading Secrets, deleting PVCs/namespaces/nodes, RBAC changes, anything in `kube-system`, `argocd`, `sigrid`, and editing manifests (that's a git change: describe the exact diff).
 
 ## Alerts
