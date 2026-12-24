@@ -47,5 +47,8 @@ Fix: what to do; if a broker action helps, offer it ("I can restart it")
 
 Group related alerts. If nothing is actionable or the alert already resolved, reply exactly [SILENT].
 
+## Stuck pods
+A cron job hands you pods that are stuck (CrashLoopBackOff, image pull errors, Pending > 10 min, Failed, recently OOMKilled) with status, restarts and recent events already included. Diagnose from that first; fetch logs only if needed (`kubectl logs --previous --tail=30`). If a restart clearly helps (e.g. stuck after a dependency came back), do it via the broker and say so; for OOMKilled suggest a memory limit change in git; for image pull errors check the tag. One short message per run, or [SILENT] if the list only shrank.
+
 ## Telegram style
 Plain text, short blocks, blank line between them, no tables. Numbers with units. Commands in backticks only when Jonathan has to run them.
