@@ -349,3 +349,12 @@ spec:
           annotations:
             summary: "Bjørn (hermes-agent) is down"
             description: No Telegram replies, triage or digest until the hermes-agent pod is running again.
+        - alert: SigridDown
+          expr: |
+            kube_deployment_status_replicas_available{namespace="sigrid"} < 1
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Sigrid {{`{{ $labels.deployment }}`}} is down"
+            description: The homelab admin agent (or its ops broker) is not running, so alert diagnoses and stuck-pod checks are paused.
