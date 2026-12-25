@@ -55,6 +55,9 @@ spec:
                 secretKeyRef:
                   name: {{ .Release.Name }}-secret
                   key: MARIADB_ROOT_PASSWORD
+            # Run mariadb-upgrade on the datadir when the image version moves.
+            - name: MARIADB_AUTO_UPGRADE
+              value: "1"
           startupProbe:
             # TCP only answers once the entrypoint's --skip-networking bootstrap is done.
             exec:
