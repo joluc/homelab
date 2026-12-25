@@ -41,7 +41,7 @@ ingress:
 # Web UI login via oauth2-proxy-addy (Pocket ID). addy trusts these headers from anyone, so
 # enabling this also enables the NetworkPolicy: port 8000 only from the proxy namespace.
 proxyAuth:
-  enabled: false
+  enabled: true
   proxyNamespace: oauth2-proxy-addy
   userIdHeader: X-Forwarded-User                  # oauth2-proxy, maps to usernames.external_id
   nameHeader: X-Forwarded-Preferred-Username      # oauth2-proxy, only used if a user were created
