@@ -28,6 +28,20 @@ resources:
     cpu: 1000m
     memory: 768Mi
 
+metrics:
+  enabled: true
+  postfixExporter:
+    image: ghcr.io/hsn723/postfix_exporter:0.21.3-minimal
+  mysqldExporter:
+    image: prom/mysqld-exporter:v0.21.0
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+
 persistence:
   storageClass: local-path
   dataSize: 2Gi   # /data: DKIM key, self-signed SMTP cert, rspamd state

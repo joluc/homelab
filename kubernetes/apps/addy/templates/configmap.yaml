@@ -60,6 +60,11 @@ data:
   # DKIM signing, DMARC checks and the X-AnonAddy-Spam header.
   RSPAMD_ENABLE: "true"
   RSPAMD_GREYLIST_ENABLE: "false"
+  {{- if .Values.metrics.enabled }}
+  # Password-less controller access (incl. /metrics) from the pod network; the NetworkPolicy
+  # only lets the Prometheus namespace reach port 11334.
+  RSPAMD_SECURE_IP: "127.0.0.1/32,10.42.0.0/16"
+  {{- end }}
   {{- if .Values.proxyAuth.enabled }}
   ANONADDY_USE_PROXY_AUTHENTICATION: "true"
   ANONADDY_PROXY_AUTHENTICATION_USER_ID_HEADER: {{ .Values.proxyAuth.userIdHeader | quote }}

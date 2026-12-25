@@ -23,4 +23,13 @@ spec:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: {{ .Values.proxyAuth.proxyNamespace }}}
       ports: [{protocol: TCP, port: 8000}]
+    {{- if .Values.metrics.enabled }}
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: kube-prometheus-stack}
+      ports:
+        - {protocol: TCP, port: 11334}
+        - {protocol: TCP, port: 9154}
+        - {protocol: TCP, port: 9104}
+    {{- end }}
 {{- end }}

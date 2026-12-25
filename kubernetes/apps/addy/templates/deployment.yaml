@@ -27,6 +27,11 @@ spec:
         app.kubernetes.io/name: {{ .Chart.Name }}
         app.kubernetes.io/instance: {{ .Release.Name }}
     spec:
+      {{- if .Values.metrics.enabled }}
+      # postfix-exporter reads /data/postfix/mail.log (root:1000, 0640)
+      securityContext:
+        supplementalGroups: [1000]
+      {{- end }}
       nodeSelector:
         {{- toYaml .Values.nodeSelector | nindent 8 }}
       initContainers:
@@ -121,6 +126,11 @@ spec:
               containerPort: 25
               hostPort: 25
               protocol: TCP
+            {{- if .Values.metrics.enabled }}
+            - name: rspamd
+              containerPort: 11334
+              protocol: TCP
+            {{- end }}
           # Image bug (1.7.5): without ANONADDY_ADMIN_USERNAME its init writes the string "null"
           # to .env. Laravel reads that as null, but postfix/AccessPolicy.php reads raw $_ENV,
           # treats "null" as an admin username and accepts every unknown root-domain address.
@@ -136,6 +146,12 @@ spec:
                     for i in $(seq 1 180); do grep -q '^ANONADDY_ADMIN_USERNAME=' "$f" 2>/dev/null && break; sleep 1; done
                     sed 's/^ANONADDY_ADMIN_USERNAME=.*/ANONADDY_ADMIN_USERNAME=""/' "$f" > /tmp/env.fixed && cat /tmp/env.fixed > "$f"
                     rm -f /tmp/env.fixed
+                    # The image rebuilds the crontabs at every start and never rotates postfix's
+                    # maillog_file (/data/postfix/mail.log). Add a root entry once init is done.
+                    c=/var/spool/cron/crontabs
+                    for i in $(seq 1 180); do [ -f "$c/anonaddy" ] && break; sleep 1; done
+                    echo '17 4 * * * /usr/sbin/postfix logrotate >/dev/null 2>&1; find /data/postfix -maxdepth 1 -name "mail.log.*" -mtime +14 -delete' > "$c/root"
+                    chmod 0644 "$c/root"
           startupProbe:
             tcpSocket:
               port: http
@@ -157,6 +173,54 @@ spec:
               mountPath: /data
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
+        {{- if .Values.metrics.enabled }}
+        # Postfix: deliveries (sent/deferred/bounced), rejects, TLS from mail.log; queue sizes via
+        # showq (queue_directory is /data/postfix/queue; public/ is group postdrop = 103).
+        - name: postfix-exporter
+          image: {{ .Values.metrics.postfixExporter.image }}
+          args:
+            - --postfix.logfile_path=/data/postfix/mail.log
+            - --postfix.showq_path=/data/postfix/queue/public/showq
+            - --postfix.logfile_must_exist=false
+            - --web.listen-address=:9154
+          ports:
+            - name: postfix-metrics
+              containerPort: 9154
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 103
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: data
+              mountPath: /data
+              readOnly: true
+          resources:
+            {{- toYaml .Values.metrics.resources | nindent 12 }}
+        # MariaDB internals; root over 127.0.0.1 (same pod, same Secret as the sidecar itself).
+        - name: mysqld-exporter
+          image: {{ .Values.metrics.mysqldExporter.image }}
+          args:
+            - --mysqld.address=127.0.0.1:3306
+            - --mysqld.username=root
+          env:
+            - name: MYSQLD_EXPORTER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secret
+                  key: MARIADB_ROOT_PASSWORD
+          ports:
+            - name: mysql-metrics
+              containerPort: 9104
+          securityContext:
+            runAsUser: 65534
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          resources:
+            {{- toYaml .Values.metrics.resources | nindent 12 }}
+        {{- end }}
       volumes:
         - name: data
           persistentVolumeClaim:
