@@ -285,8 +285,21 @@
           }
 
           {{ watch_host }} {
-              reverse_proxy 127.0.0.1:8080
+              # Alertmanager's Watchdog push: open here, Gatus checks its own bearer token.
+              @push path_regexp push ^/api/v1/endpoints/[^/]+/external$
+              handle @push {
+                  reverse_proxy 127.0.0.1:8080
+              }
+              # Everything else (status page, API) is private. Basic auth on purpose, not
+              # Pocket ID: this page must work exactly when the cluster is down.
+              handle {
+                  basic_auth {
+                      {{ watch_basic_auth_user }} {{ watch_basic_auth_hash }}
+                  }
+                  reverse_proxy 127.0.0.1:8080
+              }
           }
+      no_log: true
       notify: Reload Caddy
 
     - name: Enable and start Caddy
