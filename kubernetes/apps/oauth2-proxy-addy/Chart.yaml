@@ -1,0 +1,8 @@
+apiVersion: v2
+name: oauth2-proxy-addy
+version: 1.0.0
+description: OAuth2 Proxy (Pocket ID) in front of the addy.io web UI; /api stays on addy API keys
+dependencies:
+  - name: oauth2-proxy
+    version: 10.7.0
+    repository: https://oauth2-proxy.github.io/manifests

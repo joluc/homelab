@@ -1,0 +1,9 @@
+# Sets addy's proxy-auth email header to the fixed recipient (overwrites any client value).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: addy-recipient
+spec:
+  headers:
+    customRequestHeaders:
+      X-Addy-Recipient: {{ required "recipient" .Values.recipient | quote }}

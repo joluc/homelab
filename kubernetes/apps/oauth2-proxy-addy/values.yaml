@@ -1,0 +1,45 @@
+# Fixed recipient for addy's proxy authentication (ANONADDY_PROXY_AUTHENTICATION_EMAIL_HEADER).
+# addy overwrites the default recipient with this header on every login, so it must never come
+# from the IdP: Traefik sets it, overwriting anything the client sends.
+recipient: ""  # will be overridden in homelab-secrets (addy default recipient)
+
+oauth2-proxy:
+  config:
+    clientID: "" # will be overridden in homelab-secrets
+    clientSecret: "" # will be overridden in homelab-secrets
+    cookieSecret: "" # will be overridden in homelab-secrets
+
+  extraArgs:
+    provider: oidc
+    oidc-issuer-url: https://auth.joluc.de
+    redirect-url: https://alias.joluc.de/oauth2/callback
+    cookie-secure: true
+    cookie-samesite: lax
+    email-domain: "*"   # who may log in is restricted on the Pocket ID client (allowed group)
+    http-address: 0.0.0.0:4180
+    skip-provider-button: true
+    insecure-oidc-allow-unverified-email: true
+    upstream: http://addy.addy.svc:8000
+    # Bitwarden and Bjørn authenticate with addy API keys; the web UI's own XHR calls carry
+    # the addy session cookie. On skipped routes oauth2-proxy strips X-Forwarded-User & co.
+    skip-auth-route: "^/api/"
+    skip-auth-strip-headers: true
+    pass-user-headers: true
+
+  ingress:
+    enabled: true
+    className: traefik
+    hosts:
+      - alias.joluc.de
+    path: /
+    pathType: Prefix
+    annotations:
+      traefik.ingress.kubernetes.io/router.middlewares: oauth2-proxy-addy-addy-recipient@kubernetescrd
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi

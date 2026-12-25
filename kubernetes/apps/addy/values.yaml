@@ -35,7 +35,7 @@ persistence:
 
 ingress:
   # Off once oauth2-proxy-addy serves alias.joluc.de (Pocket ID in front of the web UI).
-  enabled: true
+  enabled: false
   host: alias.joluc.de   # web UI + API (Bitwarden server URL); mail itself goes to mx.<alias domain>
 
 # Web UI login via oauth2-proxy-addy (Pocket ID). addy trusts these headers from anyone, so
