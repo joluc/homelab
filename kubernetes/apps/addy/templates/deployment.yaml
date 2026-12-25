@@ -181,7 +181,7 @@ spec:
           args:
             - --postfix.logfile_path=/data/postfix/mail.log
             - --postfix.showq_path=/data/postfix/queue/public/showq
-            - --postfix.logfile_must_exist=false
+            - --no-postfix.logfile_must_exist
             - --web.listen-address=:9154
           ports:
             - name: postfix-metrics
