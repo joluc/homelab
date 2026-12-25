@@ -34,7 +34,18 @@ persistence:
   dbSize: 2Gi
 
 ingress:
+  # Off once oauth2-proxy-addy serves alias.joluc.de (Pocket ID in front of the web UI).
+  enabled: true
   host: alias.joluc.de   # web UI + API (Bitwarden server URL); mail itself goes to mx.<alias domain>
+
+# Web UI login via oauth2-proxy-addy (Pocket ID). addy trusts these headers from anyone, so
+# enabling this also enables the NetworkPolicy: port 8000 only from the proxy namespace.
+proxyAuth:
+  enabled: false
+  proxyNamespace: oauth2-proxy-addy
+  userIdHeader: X-Forwarded-User                  # oauth2-proxy, maps to usernames.external_id
+  nameHeader: X-Forwarded-Preferred-Username      # oauth2-proxy, only used if a user were created
+  emailHeader: X-Addy-Recipient                   # fixed by a Traefik middleware, never from the IdP
 
 config:
   domain: ""          # will be overridden in homelab-secrets (alias domain)

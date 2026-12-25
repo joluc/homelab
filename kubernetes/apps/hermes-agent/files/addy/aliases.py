@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Allowlisted addy.io client for Bjørn's email-aliases skill. Stdlib only.
 
-Env: ADDY_URL (in-cluster, e.g. http://addy.addy.svc:8000), ADDY_API_TOKEN, ADDY_DOMAIN (alias domain),
+Env: ADDY_URL (in-cluster, via the oauth2-proxy-addy /api route), ADDY_API_TOKEN, ADDY_DOMAIN (alias domain),
      ALIAS_LOG (butler's inbound alias log, default /opt/data/butler/aliases/inbound.jsonl).
 
   search <text> [--inactive | --all]       aliases whose address or service matches
@@ -29,7 +29,7 @@ import urllib.request
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-URL = os.environ.get("ADDY_URL", "http://addy.addy.svc:8000").rstrip("/")
+URL = os.environ.get("ADDY_URL", "http://oauth2-proxy-addy.oauth2-proxy-addy.svc:80").rstrip("/")
 TOKEN = os.environ.get("ADDY_API_TOKEN", "")
 DOMAIN = os.environ.get("ADDY_DOMAIN", "")
 ALIAS_LOG = os.environ.get("ALIAS_LOG", "/opt/data/butler/aliases/inbound.jsonl")

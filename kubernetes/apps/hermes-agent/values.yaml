@@ -50,6 +50,6 @@ butler:
 # "bjorn" API key exists in addy; the alias domain stays in homelab-secrets.
 aliases:
   enabled: false
-  url: http://addy.addy.svc:8000
+  url: http://oauth2-proxy-addy.oauth2-proxy-addy.svc:80   # proxy's skip-auth /api route; addy:8000 is NetworkPolicy-locked
   domain: ""                         # will be overridden in homelab-secrets
   apiToken: ""                       # will be overridden in homelab-secrets (addy API key "bjorn")

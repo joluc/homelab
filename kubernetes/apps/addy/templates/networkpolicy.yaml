@@ -1,0 +1,26 @@
+{{- if .Values.proxyAuth.enabled }}
+# addy's proxy authentication trusts X-Forwarded-User/-Preferred-Username/X-Addy-Recipient from
+# any client, so the web port must only be reachable through oauth2-proxy (which sets them, and
+# strips them on the skip-auth /api routes). SMTP stays open to the internet (hostPort 25 keeps
+# the client IP, so it is matched as an external source). Kubelet probes from the node are
+# allowed by the k3s network policy controller.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}-ingress
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{protocol: TCP, port: 25}]
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.proxyAuth.proxyNamespace }}}
+      ports: [{protocol: TCP, port: 8000}]
+{{- end }}
