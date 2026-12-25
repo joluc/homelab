@@ -322,11 +322,12 @@
         proto: tcp
       when: "'control_plane' in group_names"
 
-    - name: Control Plane - Allow Minecraft Bedrock
+    - name: Control Plane - Remove Minecraft Bedrock rule (server retired)
       community.general.ufw:
         rule: allow
         port: "19132"
         proto: udp
+        delete: true
       when: "'control_plane' in group_names"
 
     - name: Enable UFW
