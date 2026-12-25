@@ -7,14 +7,14 @@ This document helps Claude Code understand the architecture, patterns, and conve
 Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 - **Control Plane**: K3s on VPS (16Gi RAM, amd64 — heavy workloads pinned here)
 - **Workers**: 5x Raspberry Pi (1x Pi 5, 2x Pi 4, 2x Pi 3) + 1x amd64 laptop (redditcomp), on the LAN behind the Express-7 subnet router
-- **Storage**: Synology DS918+ (scheduled 6pm-3am)
+- **Storage**: Synology DS918+ (always on)
 - **Management**: GitOps with ArgoCD, Ansible for provisioning
 
 ### Hardware Inventory
 
 | Node | Model | Arch | RAM | Storage | Tailscale IP | LAN IP |
 |---|---|---|---|---|---|---|
-| control-01 | VPS (Delos Cloud) | amd64 | 16 GB | — | 100.97.29.99 | 159.195.63.121 |
+| control-01 | VPS (netcup) | amd64 | 16 GB | — | 100.97.29.99 | 159.195.63.121 |
 | pi-01 | Raspberry Pi 5 Model B Rev 1.0 | aarch64 | 8 GB | 459 GB SSD | — | 192.168.1.192 |
 | pi-02 | Raspberry Pi 4 Model B Rev 1.2 | aarch64 | 2 GB | 59 GB SD | — | 192.168.1.184 |
 | pi-03 | Raspberry Pi 4 Model B Rev 1.2 | aarch64 | 4 GB | 59 GB SD | — | 192.168.1.47 |
@@ -82,7 +82,7 @@ kubernetes/
 - **DNS**: AdGuard Home (dns.joluc.de, network-wide ad blocking)
 - **Network**: UniFi Controller (unifi.joluc.de)
 - **Status**: Uptime Kuma (status.joluc.de)
-- **Gaming**: Minecraft Java + Bedrock (mc.joluc.de)
+- **Gaming**: Minecraft Java (minecraft.joluc.de)
 
 ## Code Conventions
 
@@ -209,7 +209,7 @@ kubectl get pods -A | grep service-name
 
 ### Storage Strategy
 - **Local volumes**: `local-path` StorageClass for most services
-- **Shared storage**: Synology NAS (scheduled runtime 6pm-3am)
+- **Shared storage**: Synology NAS (always on)
 - **Object storage**: Garage S3-compatible for backups and media
 - **Database**: Shared PostgreSQL instance for multiple services
 
