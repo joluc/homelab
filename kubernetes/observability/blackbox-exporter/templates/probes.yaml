@@ -16,6 +16,7 @@ spec:
     staticConfig:
       static:
         - https://alertmanager.joluc.de
+        - https://alias.joluc.de
         - https://analytics.joluc.de
         - https://argocd.joluc.de
         - https://auth.joluc.de

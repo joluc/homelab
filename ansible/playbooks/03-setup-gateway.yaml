@@ -12,6 +12,7 @@
     # or a mapping { name, upstream } where upstream is host:port.
     subdomains:
       - alertmanager
+      - alias
       - analytics
       - app
       - argocd

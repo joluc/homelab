@@ -327,6 +327,31 @@
         proto: tcp
       when: "'control_plane' in group_names"
 
+    # addy (k8s ServiceLB addy-smtp) receives alias mail on :25.
+    - name: Control Plane - Allow SMTP (addy)
+      community.general.ufw:
+        rule: allow
+        port: "25"
+        proto: tcp
+      when: "'control_plane' in group_names"
+
+    # Ubuntu's default Postfix (local cron/apt mail) listens on 0.0.0.0:25. Keep it on
+    # loopback: if the addy svclb ever disappears, the host Postfix would answer public
+    # SMTP with "relay access denied" and senders would bounce instead of retrying.
+    - name: Control Plane - Host Postfix on loopback only
+      ansible.builtin.lineinfile:
+        path: /etc/postfix/main.cf
+        regexp: '^inet_interfaces\s*='
+        line: "inet_interfaces = loopback-only"
+      register: host_postfix_interfaces
+      when: "'control_plane' in group_names"
+
+    - name: Control Plane - Restart host Postfix after interface change
+      ansible.builtin.service:
+        name: postfix
+        state: restarted
+      when: "'control_plane' in group_names and host_postfix_interfaces is changed"
+
     - name: Control Plane - Remove Minecraft Bedrock rule (server retired)
       community.general.ufw:
         rule: allow

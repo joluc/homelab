@@ -1,0 +1,6 @@
+apiVersion: v2
+name: addy
+version: 1.0.0
+description: Self-hosted addy.io (AnonAddy) email aliases with a MariaDB sidecar
+type: application
+appVersion: "1.7.5"

@@ -205,3 +205,40 @@ spec:
     schedule: '0 5 * * *'
     retention:
       keepDaily: 7
+---
+# addy backup schedule: addy-data files (DKIM key, SMTP cert) plus the
+# mariadb-dump from the pod's k8up.io/backupcommand (raw addy-db PVC is excluded)
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: addy-backup
+  namespace: addy
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '45 2 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+
+  check:
+    schedule: '0 4 * * 6'
+
+  # The alias table is the one thing that cannot be recreated: keep weeklies too.
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7
+      keepWeekly: 8

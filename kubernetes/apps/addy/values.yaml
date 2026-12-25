@@ -1,0 +1,57 @@
+# addy.io: email aliases forwarded to the netcup mailbox.
+# The alias domain and MX host stay in homelab-secrets so this public repo never links them to joluc.de.
+
+image:
+  repository: anonaddy/anonaddy
+  tag: "1.7.5"
+  pullPolicy: IfNotPresent
+
+mariadb:
+  image: mariadb:11.4.14
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 384Mi
+
+# Only control-01 has a public IP, and the pod must not depend on the Express-7 subnet router.
+nodeSelector:
+  kubernetes.io/hostname: control-01
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 384Mi
+  limits:
+    cpu: 1000m
+    memory: 768Mi
+
+persistence:
+  storageClass: local-path
+  dataSize: 2Gi   # /data: DKIM key, self-signed SMTP cert, rspamd state
+  dbSize: 2Gi
+
+ingress:
+  host: alias.joluc.de   # web UI + API (Bitwarden server URL); mail itself goes to mx.<alias domain>
+
+config:
+  domain: ""          # will be overridden in homelab-secrets (alias domain)
+  hostname: ""        # will be overridden in homelab-secrets (mx.<alias domain>, matches PTR)
+  adminUsername: ""   # will be overridden in homelab-secrets
+  returnPath: ""      # will be overridden in homelab-secrets (mailer@<alias domain>)
+  mailFromAddress: "" # will be overridden in homelab-secrets (addy@<alias domain>)
+  timezone: Europe/Copenhagen
+  limits:
+    forwardsPerHour: "1000"
+    newAliasesPerHour: "100"
+    bandwidthBytes: "1073741824"
+  extraEnv: {}        # e.g. POSTFIX_SPAMHAUS_DQS_KEY via homelab-secrets
+
+secrets:
+  appKey: ""              # will be overridden in homelab-secrets (base64:<32 random bytes>)
+  anonaddySecret: ""      # will be overridden in homelab-secrets
+  dbPassword: ""          # will be overridden in homelab-secrets
+  dbRootPassword: ""      # will be overridden in homelab-secrets
+  rspamdWebPassword: ""   # will be overridden in homelab-secrets

@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-config
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  TZ: {{ .Values.config.timezone | quote }}
+  PUID: "1000"
+  PGID: "1000"
+  MEMORY_LIMIT: "256M"
+  # Traefik and Caddy sit in front; trust the pod network for X-Forwarded-For.
+  REAL_IP_FROM: "10.42.0.0/16"
+  REAL_IP_HEADER: "X-Forwarded-For"
+  LOG_IP_VAR: "http_x_forwarded_for"
+
+  APP_NAME: "addy"
+  APP_DEBUG: "false"
+  APP_URL: "https://{{ .Values.ingress.host }}"
+  # Single user, low volume: no Redis, jobs run inline.
+  QUEUE_CONNECTION: "sync"
+
+  ANONADDY_DOMAIN: {{ required "config.domain" .Values.config.domain | quote }}
+  ANONADDY_ALL_DOMAINS: {{ .Values.config.domain | quote }}
+  ANONADDY_HOSTNAME: {{ required "config.hostname" .Values.config.hostname | quote }}
+  ANONADDY_ADMIN_USERNAME: {{ required "config.adminUsername" .Values.config.adminUsername | quote }}
+  ANONADDY_RETURN_PATH: {{ required "config.returnPath" .Values.config.returnPath | quote }}
+  ANONADDY_ENABLE_REGISTRATION: "false"
+  ANONADDY_NON_ADMIN_SHARED_DOMAINS: "false"
+  ANONADDY_ADDITIONAL_USERNAME_LIMIT: "0"
+  ANONADDY_DKIM_SELECTOR: "default"
+  ANONADDY_LIMIT: {{ .Values.config.limits.forwardsPerHour | quote }}
+  ANONADDY_NEW_ALIAS_LIMIT: {{ .Values.config.limits.newAliasesPerHour | quote }}
+  ANONADDY_BANDWIDTH_LIMIT: {{ .Values.config.limits.bandwidthBytes | quote }}
+
+  MAIL_FROM_NAME: "addy"
+  MAIL_FROM_ADDRESS: {{ required "config.mailFromAddress" .Values.config.mailFromAddress | quote }}
+
+  DB_HOST: "127.0.0.1"
+  DB_PORT: "3306"
+  DB_DATABASE: "anonaddy"
+  DB_USERNAME: "anonaddy"
+
+  # Inbound STARTTLS with the self-signed cert from the init container. MTA-to-MTA
+  # TLS is opportunistic and does not validate the certificate.
+  POSTFIX_SMTPD_TLS: "true"
+  POSTFIX_SMTPD_TLS_CERT_FILE: "/data/tls/cert.pem"
+  POSTFIX_SMTPD_TLS_KEY_FILE: "/data/tls/key.pem"
+  POSTFIX_SMTP_TLS: "may"
+
+  # DKIM signing, DMARC checks and the X-AnonAddy-Spam header.
+  RSPAMD_ENABLE: "true"
+  RSPAMD_GREYLIST_ENABLE: "false"
+  {{- range $k, $v := .Values.config.extraEnv }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}

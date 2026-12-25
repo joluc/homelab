@@ -44,6 +44,7 @@
     # Same lists and healthy codes as kubernetes/observability/blackbox-exporter.
     sites_2xx_3xx:
       - alertmanager
+      - alias
       - analytics
       - argocd
       - auth
@@ -222,6 +223,21 @@
                 - "[CONNECTED] == true"
               alerts:
                 - type: telegram
+          {% if alias_mx_host is defined %}
+            # addy inbound SMTP; host lives in secret.yaml so the alias domain stays out of git.
+            # Self-signed cert (opportunistic MTA TLS), so no verification and no expiry check.
+            - name: smtp
+              group: control-01
+              url: "starttls://{{ alias_mx_host }}:25"
+              interval: 120s
+              client:
+                timeout: 15s
+                insecure: true
+              conditions:
+                - "[CONNECTED] == true"
+              alerts:
+                - type: telegram
+          {% endif %}
           external-endpoints:
             - name: alertmanager-watchdog
               group: cluster

@@ -1,0 +1,143 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  replicas: 1
+  # RWO volumes and a single SMTP endpoint: never run two pods.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ .Chart.Name }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        # k8up stores the dump instead of the raw datadir (addy-db PVC is excluded).
+        k8up.io/backupcommand: sh -c 'mariadb-dump --single-transaction --routines --all-databases -uroot -p"$MARIADB_ROOT_PASSWORD"'
+        k8up.io/backupcommand-container: mariadb
+        k8up.io/file-extension: .sql
+      labels:
+        app.kubernetes.io/name: {{ .Chart.Name }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.nodeSelector | nindent 8 }}
+      initContainers:
+        # Native sidecar: started first and Ready (startupProbe) before addy runs its migrations.
+        - name: mariadb
+          image: {{ .Values.mariadb.image }}
+          restartPolicy: Always
+          args:
+            - --character-set-server=utf8mb4
+            - --collation-server=utf8mb4_unicode_ci
+            - --bind-address=127.0.0.1
+            - --innodb-buffer-pool-size=64M
+            - --performance-schema=OFF
+          env:
+            - name: MARIADB_DATABASE
+              value: anonaddy
+            - name: MARIADB_USER
+              value: anonaddy
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secret
+                  key: MARIADB_PASSWORD
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secret
+                  key: MARIADB_ROOT_PASSWORD
+          startupProbe:
+            # TCP only answers once the entrypoint's --skip-networking bootstrap is done.
+            exec:
+              command: ["sh", "-c", "mariadb-admin ping --protocol=tcp -h 127.0.0.1 -uroot -p\"$MARIADB_ROOT_PASSWORD\""]
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "mariadb-admin ping --protocol=tcp -h 127.0.0.1 -uroot -p\"$MARIADB_ROOT_PASSWORD\""]
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: db
+              mountPath: /var/lib/mysql
+          resources:
+            {{- toYaml .Values.mariadb.resources | nindent 12 }}
+        # Long-lived self-signed cert for opportunistic inbound STARTTLS, created once.
+        - name: smtp-tls
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              mkdir -p /data/tls
+              if [ ! -s /data/tls/key.pem ]; then
+                openssl req -x509 -newkey rsa:2048 -nodes -days 3650 \
+                  -subj "/CN=${ANONADDY_HOSTNAME}" -addext "subjectAltName=DNS:${ANONADDY_HOSTNAME}" \
+                  -keyout /data/tls/key.pem -out /data/tls/cert.pem
+              fi
+              chmod 600 /data/tls/key.pem
+          env:
+            - name: ANONADDY_HOSTNAME
+              value: {{ .Values.config.hostname | quote }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+      containers:
+        - name: addy
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ .Release.Name }}-config
+            - secretRef:
+                name: {{ .Release.Name }}-secret
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+            - name: smtp
+              containerPort: 25
+              protocol: TCP
+          startupProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: smtp
+            periodSeconds: 15
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-data
+        - name: db
+          persistentVolumeClaim:
+            claimName: {{ .Release.Name }}-db
