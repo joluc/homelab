@@ -37,7 +37,8 @@ spec:
             summary: "addy SMTP (port 25, STARTTLS) on control-01 fails the blackbox probe"
 
         - alert: AddyMariaDBDown
-          expr: mysql_up{namespace="{{ .Release.Namespace }}"} == 0
+          # sql_exporter's own up for its target (not Prometheus' scrape up): 0 = DB unreachable.
+          expr: up{namespace="{{ .Release.Namespace }}",target="addy"} == 0
           for: 5m
           labels:
             severity: critical

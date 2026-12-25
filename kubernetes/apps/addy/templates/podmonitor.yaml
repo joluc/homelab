@@ -17,6 +17,6 @@ spec:
       interval: 60s
     - port: postfix-metrics
       interval: 60s
-    - port: mysql-metrics
+    - port: sql-metrics
       interval: 60s
 {{- end }}

@@ -19,6 +19,7 @@ spec:
       annotations:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        checksum/sql-exporter: {{ include (print $.Template.BasePath "/sql-exporter-config.yaml") . | sha256sum }}
         # k8up stores the dump instead of the raw datadir (addy-db PVC is excluded).
         k8up.io/backupcommand: sh -c 'mariadb-dump --single-transaction --routines --all-databases -uroot -p"$MARIADB_ROOT_PASSWORD"'
         k8up.io/backupcommand-container: mariadb
@@ -198,30 +199,40 @@ spec:
               readOnly: true
           resources:
             {{- toYaml .Values.metrics.resources | nindent 12 }}
-        # MariaDB internals; root over 127.0.0.1 (same pod, same Secret as the sidecar itself).
-        - name: mysqld-exporter
-          image: {{ .Values.metrics.mysqldExporter.image }}
+        # addy business metrics from its MariaDB (templates/sql-exporter-config.yaml).
+        - name: sql-exporter
+          image: {{ .Values.metrics.sqlExporter.image }}
           args:
-            - --mysqld.address=127.0.0.1:3306
-            - --mysqld.username=root
+            - --config.file=/etc/sql_exporter/sql_exporter.yml
+            - --config.data-source-name=mysql://root:$(MARIADB_ROOT_PASSWORD)@127.0.0.1:3306/anonaddy
+            - --web.listen-address=:9399
           env:
-            - name: MYSQLD_EXPORTER_PASSWORD
+            - name: MARIADB_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ .Release.Name }}-secret
                   key: MARIADB_ROOT_PASSWORD
           ports:
-            - name: mysql-metrics
-              containerPort: 9104
+            - name: sql-metrics
+              containerPort: 9399
           securityContext:
             runAsUser: 65534
             runAsNonRoot: true
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: sql-exporter-config
+              mountPath: /etc/sql_exporter
+              readOnly: true
           resources:
             {{- toYaml .Values.metrics.resources | nindent 12 }}
         {{- end }}
       volumes:
+        {{- if .Values.metrics.enabled }}
+        - name: sql-exporter-config
+          configMap:
+            name: {{ .Release.Name }}-sql-exporter
+        {{- end }}
         - name: data
           persistentVolumeClaim:
             claimName: {{ .Release.Name }}-data

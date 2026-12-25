@@ -1,0 +1,89 @@
+{{- if .Values.metrics.enabled }}
+# addy business metrics straight from its MariaDB (addy has no /metrics). Alias descriptions are
+# encrypted by addy, so there are no service labels; per-alias series are opt-in (metrics.perAlias).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-sql-exporter
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  sql_exporter.yml: |
+    global:
+      scrape_timeout: 10s
+      scrape_timeout_offset: 500ms
+      min_interval: 0s
+      max_connections: 2
+      max_idle_connections: 1
+    target:
+      name: addy
+      # Overridden by --config.data-source-name (password from the Secret via env expansion).
+      data_source_name: "mysql://root@127.0.0.1:3306/anonaddy"
+      collectors: [addy_totals{{ if .Values.metrics.perAlias }}, addy_per_alias{{ end }}]
+    collectors:
+      - collector_name: addy_totals
+        metrics:
+          - metric_name: addy_aliases
+            type: gauge
+            help: "Aliases by state (active, inactive = deactivated, deleted)."
+            key_labels: [state]
+            values: [n]
+            query: |
+              SELECT s.state, COALESCE(c.n, 0) AS n
+              FROM (SELECT 'active' AS state UNION ALL SELECT 'inactive' UNION ALL SELECT 'deleted') s
+              LEFT JOIN (
+                SELECT CASE WHEN deleted_at IS NOT NULL THEN 'deleted' WHEN active = 1 THEN 'active' ELSE 'inactive' END AS state,
+                       COUNT(*) AS n
+                FROM aliases GROUP BY 1
+              ) c ON c.state = s.state
+          - metric_name: addy_emails_total
+            type: counter
+            help: "Emails handled by addy across all aliases, by type."
+            value_label: type
+            values: [forwarded, blocked, replied, sent]
+            query: |
+              SELECT COALESCE(SUM(emails_forwarded), 0) AS forwarded, COALESCE(SUM(emails_blocked), 0) AS blocked,
+                     COALESCE(SUM(emails_replied), 0) AS replied, COALESCE(SUM(emails_sent), 0) AS sent
+              FROM aliases
+          - metric_name: addy_last_email_timestamp_seconds
+            type: gauge
+            help: "Unix time of the newest forwarded / blocked email and the newest alias (0 = never)."
+            value_label: event
+            values: [forwarded, blocked, alias_created]
+            query: |
+              SELECT COALESCE(UNIX_TIMESTAMP(MAX(last_forwarded)), 0) AS forwarded,
+                     COALESCE(UNIX_TIMESTAMP(MAX(last_blocked)), 0) AS blocked,
+                     COALESCE(UNIX_TIMESTAMP(MAX(created_at)), 0) AS alias_created
+              FROM aliases
+          - metric_name: addy_failed_deliveries
+            type: gauge
+            help: "Failed deliveries addy keeps (forward/reply that bounced), see the web UI."
+            values: [n]
+            query: SELECT COUNT(*) AS n FROM failed_deliveries
+          - metric_name: addy_outbound_messages
+            type: gauge
+            help: "Outbound messages addy is tracking for bounce matching (kept 7 days)."
+            values: [n]
+            query: SELECT COUNT(*) AS n FROM outbound_messages
+    {{- if .Values.metrics.perAlias }}
+      - collector_name: addy_per_alias
+        metrics:
+          - metric_name: addy_alias_emails_total
+            type: counter
+            help: "Emails per alias, by type."
+            key_labels: [alias]
+            value_label: type
+            values: [forwarded, blocked, replied, sent]
+            query: |
+              SELECT email AS alias, emails_forwarded AS forwarded, emails_blocked AS blocked,
+                     emails_replied AS replied, emails_sent AS sent
+              FROM aliases WHERE deleted_at IS NULL
+          - metric_name: addy_alias_active
+            type: gauge
+            help: "1 if the alias is active, 0 if deactivated."
+            key_labels: [alias]
+            values: [active]
+            query: SELECT email AS alias, active FROM aliases WHERE deleted_at IS NULL
+    {{- end }}
+{{- end }}
