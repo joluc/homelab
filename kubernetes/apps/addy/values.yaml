@@ -44,6 +44,10 @@ metrics:
       cpu: 100m
       memory: 64Mi
 
+# Own word list for random-word aliases (files/wordlist.txt): short DE/DA/FI words.
+wordlist:
+  enabled: true
+
 persistence:
   storageClass: local-path
   dataSize: 2Gi   # /data: DKIM key, self-signed SMTP cert, rspamd state

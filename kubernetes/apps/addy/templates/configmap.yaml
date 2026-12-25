@@ -34,6 +34,9 @@ data:
   ANONADDY_NON_ADMIN_USERNAME_SUBDOMAINS: "false"
   ANONADDY_ADDITIONAL_USERNAME_LIMIT: "0"
   ANONADDY_DKIM_SELECTOR: "default"
+  {{- if .Values.wordlist.enabled }}
+  ANONADDY_WORDLIST: "/etc/addy/lists/wordlist.php"
+  {{- end }}
   ANONADDY_LIMIT: {{ .Values.config.limits.forwardsPerHour | quote }}
   ANONADDY_NEW_ALIAS_LIMIT: {{ .Values.config.limits.newAliasesPerHour | quote }}
   ANONADDY_BANDWIDTH_LIMIT: {{ .Values.config.limits.bandwidthBytes | quote }}

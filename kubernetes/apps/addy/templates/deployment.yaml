@@ -20,6 +20,7 @@ spec:
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
         checksum/sql-exporter: {{ include (print $.Template.BasePath "/sql-exporter-config.yaml") . | sha256sum }}
+        checksum/wordlist: {{ include (print $.Template.BasePath "/wordlist.yaml") . | sha256sum }}
         # k8up stores the dump instead of the raw datadir (addy-db PVC is excluded).
         k8up.io/backupcommand: sh -c 'mariadb-dump --single-transaction --routines --all-databases -uroot -p"$MARIADB_ROOT_PASSWORD"'
         k8up.io/backupcommand-container: mariadb
@@ -172,6 +173,11 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            {{- if .Values.wordlist.enabled }}
+            - name: wordlist
+              mountPath: /etc/addy/lists
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
         {{- if .Values.metrics.enabled }}
@@ -228,6 +234,11 @@ spec:
             {{- toYaml .Values.metrics.resources | nindent 12 }}
         {{- end }}
       volumes:
+        {{- if .Values.wordlist.enabled }}
+        - name: wordlist
+          configMap:
+            name: {{ .Release.Name }}-wordlist
+        {{- end }}
         {{- if .Values.metrics.enabled }}
         - name: sql-exporter-config
           configMap:

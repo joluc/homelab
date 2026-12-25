@@ -1,0 +1,23 @@
+{{- if .Values.wordlist.enabled }}
+# Custom word list for random-word aliases, rendered from files/wordlist.txt into the PHP
+# array addy loads via ANONADDY_WORDLIST.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-wordlist
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  wordlist.php: |
+    <?php
+
+    return [
+    {{- range .Files.Lines "files/wordlist.txt" }}
+    {{- $w := trim . }}
+    {{- if and $w (not (hasPrefix "#" $w)) }}
+        '{{ regexReplaceAll "[^a-z]" $w "" }}',
+    {{- end }}
+    {{- end }}
+    ];
+{{- end }}
