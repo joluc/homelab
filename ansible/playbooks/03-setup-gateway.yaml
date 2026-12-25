@@ -4,9 +4,11 @@
   become: true
   vars:
     # Email is defined in group_vars/secret.yaml
-    target_upstreams: "{{ groups['control_plane'] | map('extract', hostvars, ['ansible_host']) | list }}"
+    # Traefik's pinned web NodePort. control-01 uses loopback so its sites don't depend on
+    # tailscaled; other gateways reach it over Tailscale.
+    traefik_upstream: "{{ '127.0.0.1:30144' if inventory_hostname in groups['control_plane'] else '100.97.29.99:30144' }}"
     # Add subdomains here as you deploy services.
-    # Entries can be either a bare string (routes to the control-plane on :80)
+    # Entries can be either a bare string (routes to Traefik via traefik_upstream)
     # or a mapping { name, upstream } where upstream is host:port.
     subdomains:
       - alertmanager
@@ -24,7 +26,7 @@
       - { name: kino, upstream: "192.168.1.102:8096" }
       - logs
       - metrics
-      - { name: metrics-proxy, upstream: "100.97.29.99:80" }
+      - metrics-proxy
       - movies
       - n8n
       - { name: nas, upstream: "192.168.1.102:5000" }
@@ -95,7 +97,7 @@
 
           {% for sub in subdomains %}
           {% set name = sub.name if sub is mapping else sub %}
-          {% set upstream = sub.upstream if sub is mapping else target_upstreams[0] ~ ':80' %}
+          {% set upstream = sub.upstream if sub is mapping else traefik_upstream %}
           {{ name }}.joluc.de {
               reverse_proxy http://{{ upstream }} {
                   header_up Host {host}
