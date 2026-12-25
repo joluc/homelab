@@ -46,7 +46,8 @@ spec:
             summary: "addy MariaDB sidecar is down: forwarding and the UI fail"
 
         - alert: AddyExporterDown
-          expr: up{namespace="{{ .Release.Namespace }}"} == 0
+          # Scrape targets only; up{target="addy"} (DB reachability) is AddyMariaDBDown.
+          expr: up{namespace="{{ .Release.Namespace }}",target=""} == 0
           for: 15m
           labels:
             severity: warning
