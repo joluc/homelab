@@ -5,7 +5,7 @@ My self-hosted infrastructure, fully managed with GitOps. Kubernetes (K3s) orche
 ## Architecture
 
 ```
-Internet → Cloudflare → Caddy (Gateway VPS) → K3s (Control Plane VPS)
+Internet → Cloudflare DNS → Caddy (on control-01) → K3s (Control Plane VPS)
                                                       ↓
                                               Tailscale Mesh
                                                       ↓

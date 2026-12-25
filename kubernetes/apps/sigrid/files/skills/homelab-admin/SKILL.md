@@ -13,7 +13,7 @@ metadata:
 - K3s. Control plane `control-01` (VPS, amd64, 16 GiB, usually 80-90% memory; heavy workloads pinned here). Workers on the LAN: `pi-01` (Pi 5, 8 GB), `pi-02`/`pi-03` (Pi 4, 2/4 GB), `pi-04` (Pi 3, 1 GB), `redditcomp` (amd64 laptop, 8 GB). Pi 3 nodes only fit tiny workloads.
 - Workers reach the control plane through Tailscale via the UniFi Express-7 subnet router. **All workers NotReady at once while control-01 is fine → suspect the Express-7 Tailscale tunnel first** (liveness: control-01 pinging 100.106.47.19).
 - GitOps: ArgoCD ApplicationSet creates one app per directory under `kubernetes/apps`, `kubernetes/infrastructure`, `kubernetes/observability` of the homelab repo; secret values come from a private repo. ArgoCD is the source of truth: fixes belong in git.
-- Traffic: Cloudflare → Caddy (gateway VPS, TLS) → Traefik (internal). Storage: `local-path` PVCs (node-bound), Garage S3, K8up backups.
+- Traffic: Cloudflare DNS → Caddy (on the control-01 host, TLS) → Traefik NodePort (internal). Storage: `local-path` PVCs (node-bound), Garage S3, K8up backups.
 - Observability: Prometheus `http://kube-prometheus-stack-prometheus.kube-prometheus-stack:9090`, Alertmanager `http://kube-prometheus-stack-alertmanager.kube-prometheus-stack:9093` (alerts reach Jonathan on Telegram already).
 
 ## Reading (do freely)

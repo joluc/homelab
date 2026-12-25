@@ -28,7 +28,9 @@ Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 
 ### Network Flow
 ```
-Internet → Cloudflare → Caddy (Gateway VPS) → K3s Control Plane (VPS)
+Internet → Cloudflare DNS (*.joluc.de, DNS only) → Caddy on control-01 (host, TLS)
+                                                      ↓ 127.0.0.1:30144 (Traefik NodePort)
+                                              Traefik → Services
                                                       ↓
                                               Tailscale Mesh
                                                       ↓
@@ -49,7 +51,7 @@ kubernetes/
 - **Orchestration**: K3s (lightweight Kubernetes)
 - **GitOps**: ArgoCD (automatic deployment from git)
 - **Ingress**: Traefik (internal routing, HTTP only)
-- **Edge Proxy**: Caddy on Gateway VPS (TLS termination)
+- **Edge Proxy**: Caddy on the control-01 host (TLS termination), see Edge and ServiceLB below
 - **Network Mesh**: Tailscale (secure connectivity)
 - **Provisioning**: Ansible
 
@@ -197,6 +199,16 @@ kubectl get pods -A | grep service-name
 - Default lightweight workloads: `node-role.kubernetes.io/worker: "true"` to spread across Pi workers
 - Home Assistant requires `hostNetwork: true` for WOL functionality
 
+### Edge and ServiceLB
+- Caddy runs on the control-01 host (not in k8s), managed by `ansible/playbooks/03-setup-gateway.yaml` (group `gateways`). Pinned to 2.10.2 and held: 2.11.6+ caps request headers at 16 KiB and adds 1-minute idle timeouts, so upgrade deliberately.
+- Caddy proxies to Traefik's web NodePort `127.0.0.1:30144` (pinned in `kubernetes/infrastructure/traefik/values.yaml`; loopback so sites don't depend on tailscaled). `kino`/`nas` go to `192.168.1.102` over the Tailscale subnet route. Add new hosts to the `subdomains` list in 03 and rerun it.
+- DNS: one Cloudflare wildcard `*.joluc.de` → `159.195.63.121` (DNS only). `minecraft.joluc.de` has its own record (Java on 25565, not via Caddy).
+- ServiceLB node pools: all nodes carry `svccontroller.k3s.cattle.io/enablelb=true`, the LAN workers also `lbpool=lan`. The Traefik Service has `lbpool: lan`, so its svclb (hostPort 80/443) stays off control-01 and Caddy owns those ports.
+- **Rule:** any new `LoadBalancer` Service on port 80 or 443 must carry the label `svccontroller.k3s.cattle.io/lbpool: lan`. Without it, servicelb also puts it on control-01 and its hostPort DNAT silently steals Caddy's traffic.
+- **Never remove the `enablelb` labels.** servicelb ignores nodes without the label, so its DaemonSets keep the `enablelb=true` selector and every svclb pod (AdGuard DNS, Traefik, Minecraft) disappears. If they must go: remove all, then restart k3s on control-01.
+- servicelb only redeploys a DaemonSet when the Service's annotations change, not its labels. When changing a pool label, also change an annotation.
+- History and verification: `docs/plans/caddy-to-control-01.md` (IONOS gateway retired 2026-12-25).
+
 ### Flannel Networking
 - VXLAN overlay runs over Tailscale mesh (`flannel-iface: tailscale0`)
 - Control plane `node-ip: 100.97.29.99` (Tailscale IP, not public IP)
@@ -309,7 +321,7 @@ kubectl logs -n argocd deployment/argocd-application-controller
 - Always check existing patterns before creating new configurations
 - Resource limits are critical due to Raspberry Pi constraints
 - Secrets are managed separately - never expose in values.yaml
-- Traefik is internal routing only; Caddy on Gateway VPS handles TLS
+- Traefik is internal routing only; Caddy on the control-01 host handles TLS
 - Home Assistant needs special `hostNetwork: true` for WOL
 - Heavy workloads (OpenSearch, Minecraft, Immich) need node selectors
 - ArgoCD is the source of truth for deployments - avoid manual kubectl apply

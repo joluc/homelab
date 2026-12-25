@@ -313,7 +313,7 @@ spec:
             summary: "TLS cert for {{`{{ $labels.instance }}`}} expires in <14 days"
             description: |
               The certificate served by {{`{{ $labels.instance }}`}} expires in
-              {{`{{ $value | printf "%.0f" }}`}} days. Check cert renewal (Caddy on the gateway).
+              {{`{{ $value | printf "%.0f" }}`}} days. Check cert renewal (Caddy on control-01: journalctl -u caddy).
 
     # ----------------------------------------------------------------------
     # Mail butler (hermes-agent): sorter CronJobs and the hermes gateway.
