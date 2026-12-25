@@ -1,0 +1,37 @@
+{{- if .Values.aliases.enabled }}
+# email-aliases skill: hermes calls the addy API only through files/addy/aliases.py.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: {{ .Release.Name }}-addy
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: email-aliases
+type: Opaque
+stringData:
+  ADDY_URL: {{ .Values.aliases.url | quote }}
+  ADDY_DOMAIN: {{ required "aliases.domain" .Values.aliases.domain | quote }}
+  ADDY_API_TOKEN: {{ required "aliases.apiToken" .Values.aliases.apiToken | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-addy
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: email-aliases
+data:
+  aliases.py: |-
+{{ .Files.Get "files/addy/aliases.py" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-skill-email-aliases
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: email-aliases
+data:
+  SKILL.md: |-
+{{ .Files.Get "files/skills/email-aliases/SKILL.md" | indent 4 }}
+{{- end }}

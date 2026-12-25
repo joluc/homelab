@@ -18,6 +18,9 @@ spec:
         {{- if .Values.butler.enabled }}
         checksum/butler: {{ include (print $.Template.BasePath "/butler-configmap.yaml") . | sha256sum }}
         {{- end }}
+        {{- if .Values.aliases.enabled }}
+        checksum/aliases: {{ include (print $.Template.BasePath "/aliases.yaml") . | sha256sum }}
+        {{- end }}
       labels:
         app.kubernetes.io/name: {{ .Chart.Name }}
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -43,6 +46,11 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-butler-hermes
             {{- end }}
+            {{- if .Values.aliases.enabled }}
+            # addy API key, used only through /opt/data/scripts/addy/aliases.py
+            - secretRef:
+                name: {{ .Release.Name }}-addy
+            {{- end }}
           volumeMounts:
             - name: data
               mountPath: /opt/data
@@ -54,9 +62,25 @@ spec:
               mountPath: /opt/data/skills/productivity/mail-butler
               readOnly: true
             {{- end }}
+            {{- if .Values.aliases.enabled }}
+            - name: addy-scripts
+              mountPath: /opt/data/scripts/addy
+              readOnly: true
+            - name: skill-email-aliases
+              mountPath: /opt/data/skills/productivity/email-aliases
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
+        {{- if .Values.aliases.enabled }}
+        - name: addy-scripts
+          configMap:
+            name: {{ .Release.Name }}-addy
+        - name: skill-email-aliases
+          configMap:
+            name: {{ .Release.Name }}-skill-email-aliases
+        {{- end }}
         {{- if .Values.butler.enabled }}
         - name: butler-scripts
           configMap:

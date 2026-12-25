@@ -45,3 +45,11 @@ butler:
   personal: {}                       # will be overridden in homelab-secrets (personal rule lists)
   sortSchedule: "*/15 * * * *"
   maintSchedule: "17 3 * * *"
+
+# email-aliases skill: allowlisted addy.io client (files/addy/aliases.py). Enable once the
+# "bjorn" API key exists in addy; the alias domain stays in homelab-secrets.
+aliases:
+  enabled: false
+  url: http://addy.addy.svc:8000
+  domain: ""                         # will be overridden in homelab-secrets
+  apiToken: ""                       # will be overridden in homelab-secrets (addy API key "bjorn")

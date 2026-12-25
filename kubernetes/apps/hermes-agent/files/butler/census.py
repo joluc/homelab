@@ -59,7 +59,8 @@ SAMPLE_PER_SENDER = int(os.environ.get("SAMPLE_PER_SENDER", "2"))
 SNIPPET_CHARS = int(os.environ.get("SNIPPET_CHARS", "800"))
 ONLY_FOLDERS = [f.strip() for f in os.environ.get("FOLDERS", "").split(",") if f.strip()]
 
-HEADER_FIELDS = "FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE LIST-UNSUBSCRIBE-POST CONTENT-TYPE PRECEDENCE AUTO-SUBMITTED"
+HEADER_FIELDS = ("FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE LIST-UNSUBSCRIBE-POST CONTENT-TYPE PRECEDENCE AUTO-SUBMITTED"
+                 " X-ANONADDY-ORIGINAL-FROM-HEADER X-ANONADDY-ORIGINAL-SENDER X-ANONADDY-SPAM")
 FETCH_ITEMS = f"(UID RFC822.SIZE FLAGS INTERNALDATE BODY.PEEK[HEADER.FIELDS ({HEADER_FIELDS})])"
 
 META_RE = {
@@ -245,6 +246,16 @@ def parse_fetch(data) -> list[dict]:
         flags = m["flags"].group(1).decode() if m["flags"] else ""
         h = parser.parsebytes(hdr or b"")
         name, addr = parseaddr(dec(h.get("From")))
+        # addy forwards with From: <word>+<sender>=<domain>@<alias domain>; the real sender
+        # is in its X-AnonAddy-Original-* headers. Rules match the real sender, and the
+        # alias is kept so spam can be traced to the alias that leaked.
+        alias = ""
+        orig = dec(h.get("X-AnonAddy-Original-From-Header")) or dec(h.get("X-AnonAddy-Original-Sender"))
+        if orig and "+" in addr.split("@")[0]:
+            oname, oaddr = parseaddr(orig)
+            if "@" in oaddr:
+                alias = re.sub(r"\+[^@]*@", "@", addr.lower(), count=1)
+                name, addr = oname or name, oaddr
         idate = None
         if m["date"]:
             try:
@@ -268,6 +279,8 @@ def parse_fetch(data) -> list[dict]:
                 "multipart_mixed": "multipart/mixed" in (h.get("Content-Type") or "").lower(),
                 "bulk": (h.get("Precedence") or "").lower() in ("bulk", "list", "junk")
                 or (h.get("Auto-Submitted") or "no").lower() != "no",
+                "alias": alias,
+                "addy_spam": (h.get("X-AnonAddy-Spam") or "").strip().lower() == "yes",
             }
         )
     return msgs

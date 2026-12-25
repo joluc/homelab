@@ -63,6 +63,9 @@ STATE_DIR = os.environ.get("STATE_DIR", "/data/butler")
 STATE = os.path.join(STATE_DIR, "sorter-state.json")
 QUEUE = os.path.join(BUTLER_ROOT, "queue", "pending")
 LOG = os.path.join(STATE_DIR, "sorter-log.jsonl")
+# Every mail that came in through an addy alias (spam included), for the email-aliases skill.
+ALIAS_LOG = os.path.join(BUTLER_ROOT, "aliases", "inbound.jsonl")
+ALIAS_LOG_DAYS = 90
 COUNTS_CACHE = os.path.join(STATE_DIR, "sender-counts.json")
 FIRST_RUN_SINCE = os.environ.get("FIRST_RUN_SINCE", "23-Dec-2026")
 NO_QUEUE = {"Notifications", "Quarantine", "Spam"}
@@ -273,6 +276,7 @@ def sort_new(conn) -> None:
             item = {"account": ACCOUNT, "uid": m["uid"], "uidvalidity": uidvalidity, "message_id": mid, "folder": dest, "reason": reason,
                     "pdf_text": pdf,
                     "from": sender, "from_name": m["from_name"], "subject": m["subject"],
+                    "alias": m.get("alias", ""), "addy_spam": m.get("addy_spam", False),
                     "date": m["date"].isoformat() if m["date"] else "", "attachments": atts, "snippet": text}
             if not DRY:
                 path = os.path.join(QUEUE, f"{int(time.time())}-{ACCOUNT}-{m['uid']}.json")
@@ -281,6 +285,12 @@ def sort_new(conn) -> None:
         if log:
             log.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "uid": m["uid"], "dest": dest, "reason": reason,
                                   "from": sender, "subject": m["subject"][:120]}, ensure_ascii=False) + "\n")
+        if m.get("alias") and not DRY:
+            os.makedirs(os.path.dirname(ALIAS_LOG), exist_ok=True)
+            with open(ALIAS_LOG, "a") as al:
+                al.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "alias": m["alias"],
+                                     "from": sender, "subject": m["subject"][:120], "dest": dest, "reason": reason,
+                                     "addy_spam": m.get("addy_spam", False)}, ensure_ascii=False) + "\n")
         if dest in IMMEDIATE or (dest != "INBOX" and m["seen"]):
             moves.setdefault(dest, []).append(m["uid"])
         elif dest != "INBOX":
@@ -528,7 +538,18 @@ def search(conn, query: str) -> list[dict]:
     return sorted(results, key=lambda r: r["date"], reverse=True)[:10]
 
 
+def trim_alias_log() -> None:
+    if DRY or not os.path.exists(ALIAS_LOG):
+        return
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=ALIAS_LOG_DAYS)).isoformat()
+    keep = [ln for ln in open(ALIAS_LOG) if ln.strip() and json.loads(ln).get("ts", "") >= cutoff]
+    with open(ALIAS_LOG + ".tmp", "w") as f:
+        f.writelines(keep)
+    os.replace(ALIAS_LOG + ".tmp", ALIAS_LOG)
+
+
 def maint(conn) -> None:
+    trim_alias_log()
     for src, dest, days in (("Notifications", "Quarantine", 7), ("Tickets", "Tickets/Past", 45)):
         typ, data = conn.imap.select(c.quote(enc(src)), readonly=DRY)
         if typ != "OK":
