@@ -200,9 +200,14 @@
           # Ignore ICMP broadcast requests
           net.ipv4.icmp_echo_ignore_broadcasts = 1
 
-          # Enable reverse path filtering
-          net.ipv4.conf.all.rp_filter = 1
-          net.ipv4.conf.default.rp_filter = 1
+          # Enable reverse path filtering (loose mode).
+          # Loose (2) not strict (1): K3s/flannel/klipper create asymmetric
+          # pod<->pod and LoadBalancer (svclb) return paths. Strict RPF drops
+          # those as "martian source ... on dev eth0", which silently breaks
+          # long-lived TCP sessions (e.g. Minecraft join times out after the
+          # handshake). Loose still blocks packets with no valid return route.
+          net.ipv4.conf.all.rp_filter = 2
+          net.ipv4.conf.default.rp_filter = 2
       notify: Reload sysctl
 
     - name: Enable IP forwarding on gateway nodes
