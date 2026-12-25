@@ -232,6 +232,10 @@ spec:
     schedule: '45 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # /data holds the DKIM and SMTP TLS private keys (0600, uid 1000 / root); restic must
+    # run as root to read them, otherwise a restore needs a new DKIM key and DNS record.
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 6'
