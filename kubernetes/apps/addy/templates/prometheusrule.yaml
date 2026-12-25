@@ -1,0 +1,70 @@
+{{- if .Values.metrics.enabled }}
+# Backup failures come from the k8up chart's default rules (K8upBackupFailed, K8upBackupNotRunning).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ .Release.Name }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: addy
+      rules:
+        # Readiness also fails if the catch-all fix in .env is missing.
+        - alert: AddyDown
+          expr: kube_deployment_status_replicas_available{namespace="{{ .Release.Namespace }}",deployment="{{ .Release.Name }}"} < 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "addy has no ready pod: alias mail is deferred by senders, UI and API are down"
+
+        - alert: AddyRestarting
+          expr: increase(kube_pod_container_status_restarts_total{namespace="{{ .Release.Namespace }}"}[1h]) > 3
+          labels:
+            severity: warning
+          annotations:
+            summary: "addy container {{`{{ $labels.container }}`}} restarted {{`{{ $value | printf \"%.0f\" }}`}} times in the last hour"
+
+        - alert: AddySmtpUnreachable
+          expr: probe_success{job="probe/blackbox-exporter/addy-smtp"} == 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "addy SMTP (port 25, STARTTLS) on control-01 fails the blackbox probe"
+
+        - alert: AddyMariaDBDown
+          expr: mysql_up{namespace="{{ .Release.Namespace }}"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "addy MariaDB sidecar is down: forwarding and the UI fail"
+
+        - alert: AddyExporterDown
+          expr: up{namespace="{{ .Release.Namespace }}"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "addy metrics endpoint {{`{{ $labels.container }}`}}:{{`{{ $labels.endpoint }}`}} is not scraped"
+
+        # Forwards that netcup (or any receiver) keeps refusing pile up in the deferred queue.
+        - alert: AddyMailDeferred
+          expr: sum(postfix_showq_queue_depth{namespace="{{ .Release.Namespace }}",queue="deferred"}) > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $value | printf \"%.0f\" }}`}} mail(s) stuck in addy's deferred queue for over an hour"
+
+        - alert: AddyMailBounced
+          expr: sum(increase(postfix_smtp_messages_processed_total{namespace="{{ .Release.Namespace }}",status="bounced"}[1h])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "addy had {{`{{ $value | printf \"%.0f\" }}`}} bounced outbound mail(s) in the last hour (forward or reply rejected)"
+{{- end }}
