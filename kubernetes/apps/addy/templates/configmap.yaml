@@ -24,10 +24,14 @@ data:
   ANONADDY_DOMAIN: {{ required "config.domain" .Values.config.domain | quote }}
   ANONADDY_ALL_DOMAINS: {{ .Values.config.domain | quote }}
   ANONADDY_HOSTNAME: {{ required "config.hostname" .Values.config.hostname | quote }}
-  ANONADDY_ADMIN_USERNAME: {{ required "config.adminUsername" .Values.config.adminUsername | quote }}
   ANONADDY_RETURN_PATH: {{ required "config.returnPath" .Values.config.returnPath | quote }}
   ANONADDY_ENABLE_REGISTRATION: "false"
-  ANONADDY_NON_ADMIN_SHARED_DOMAINS: "false"
+  # No ANONADDY_ADMIN_USERNAME on purpose: with it set, addy's access policy lets every unknown
+  # address on the root domain through and receive-email auto-creates it ("catch-all"),
+  # ignoring the catch_all flags. Without it, unknown aliases get 550 at RCPT. The single
+  # (non-admin) user may then create root-domain aliases via NON_ADMIN_SHARED_DOMAINS.
+  ANONADDY_NON_ADMIN_SHARED_DOMAINS: "true"
+  ANONADDY_NON_ADMIN_USERNAME_SUBDOMAINS: "false"
   ANONADDY_ADDITIONAL_USERNAME_LIMIT: "0"
   ANONADDY_DKIM_SELECTOR: "default"
   ANONADDY_LIMIT: {{ .Values.config.limits.forwardsPerHour | quote }}

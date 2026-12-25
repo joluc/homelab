@@ -39,7 +39,6 @@ ingress:
 config:
   domain: ""          # will be overridden in homelab-secrets (alias domain)
   hostname: ""        # will be overridden in homelab-secrets (mx.<alias domain>, matches PTR)
-  adminUsername: ""   # will be overridden in homelab-secrets
   returnPath: ""      # will be overridden in homelab-secrets (mailer@<alias domain>)
   mailFromAddress: "" # will be overridden in homelab-secrets (addy@<alias domain>)
   timezone: Europe/Copenhagen
