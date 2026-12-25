@@ -6,8 +6,7 @@ Env: ADDY_URL (in-cluster, via the oauth2-proxy-addy /api route), ADDY_API_TOKEN
 
   search <text> [--inactive | --all]       aliases whose address or service matches
   show <alias>                             one alias with counters
-  create <service> [--format F]            new alias, description = service (e.g. netflix.com);
-                                           without --format addy's default format (Settings) applies
+  create <service>                         new alias in random words (word.word123), description = service
   describe <alias> <service>               change the service an alias belongs to
   activate <alias>
   deactivate <alias> --confirm <alias>     only after Jonathan confirmed; --confirm must repeat the address
@@ -34,7 +33,6 @@ URL = os.environ.get("ADDY_URL", "http://oauth2-proxy-addy.oauth2-proxy-addy.svc
 TOKEN = os.environ.get("ADDY_API_TOKEN", "")
 DOMAIN = os.environ.get("ADDY_DOMAIN", "")
 ALIAS_LOG = os.environ.get("ALIAS_LOG", "/opt/data/butler/aliases/inbound.jsonl")
-FORMATS = ("random_characters", "random_words", "random_noun", "uuid")
 FIELDS = ("id", "email", "description", "active", "emails_forwarded", "emails_blocked", "emails_replied",
           "emails_sent", "last_forwarded", "last_blocked", "created_at")
 
@@ -118,11 +116,8 @@ def cmd_search(a) -> object:
 def cmd_create(a) -> object:
     if not DOMAIN:
         raise Fail("ADDY_DOMAIN is not set")
-    body = {"domain": DOMAIN, "description": a.service}
-    if a.format:
-        if a.format not in FORMATS:
-            raise Fail(f"format must be one of {FORMATS}")
-        body["format"] = a.format
+    # Always random words, like Bitwarden (Jonathan's choice); no format override.
+    body = {"domain": DOMAIN, "description": a.service, "format": "random_words"}
     return slim(api("POST", "aliases", body=body)["data"])
 
 
@@ -192,7 +187,7 @@ def main() -> int:
     s = sub.add_parser("search"); s.add_argument("text"); g = s.add_mutually_exclusive_group()
     g.add_argument("--inactive", action="store_true"); g.add_argument("--all", action="store_true")
     s = sub.add_parser("show"); s.add_argument("alias")
-    s = sub.add_parser("create"); s.add_argument("service"); s.add_argument("--format")
+    s = sub.add_parser("create"); s.add_argument("service")
     s = sub.add_parser("describe"); s.add_argument("alias"); s.add_argument("service")
     s = sub.add_parser("activate"); s.add_argument("alias")
     s = sub.add_parser("deactivate"); s.add_argument("alias"); s.add_argument("--confirm")
