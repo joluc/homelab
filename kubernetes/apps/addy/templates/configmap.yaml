@@ -40,6 +40,7 @@ data:
   ANONADDY_LIMIT: {{ .Values.config.limits.forwardsPerHour | quote }}
   ANONADDY_NEW_ALIAS_LIMIT: {{ .Values.config.limits.newAliasesPerHour | quote }}
   ANONADDY_BANDWIDTH_LIMIT: {{ .Values.config.limits.bandwidthBytes | quote }}
+  ANONADDY_BANDWIDTH_LIMIT_ENABLED: {{ .Values.config.limits.bandwidthEnabled | quote }}
 
   MAIL_FROM_NAME: "addy"
   MAIL_FROM_ADDRESS: {{ required "config.mailFromAddress" .Values.config.mailFromAddress | quote }}

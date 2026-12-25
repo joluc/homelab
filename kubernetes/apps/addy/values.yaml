@@ -77,6 +77,9 @@ config:
     forwardsPerHour: "1000"
     newAliasesPerHour: "100"
     bandwidthBytes: "1073741824"
+    # Off: at 100 % addy rejects ALL alias mail until month end (552, permanent bounce).
+    # Single user on own server; volume is still shown in the UI.
+    bandwidthEnabled: "false"
   extraEnv: {}        # e.g. POSTFIX_SPAMHAUS_DQS_KEY via homelab-secrets
 
 # Shared Redis (kubernetes/infrastructure/redis, runs on control-01). Not optional despite the
