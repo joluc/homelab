@@ -64,3 +64,25 @@ spec:
         - https://metrics.joluc.de
       labels:
         probed_by: blackbox-exporter
+---
+# addy inbound SMTP on control-01's public IP (the MX host name stays out of this public repo).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: addy-smtp
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 120s
+  module: smtp_starttls
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - 159.195.63.121:25
+      labels:
+        probed_by: blackbox-exporter
+        service: addy-smtp

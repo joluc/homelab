@@ -55,3 +55,22 @@ prometheus-blackbox-exporter:
           preferred_ip_protocol: ip4
           fail_if_ssl: false
           fail_if_not_ssl: true
+      # addy inbound SMTP: banner, EHLO offers STARTTLS, TLS handshake, EHLO again.
+      # Self-signed cert (opportunistic MTA TLS), so no verification; QUIT before MAIL FROM.
+      smtp_starttls:
+        prober: tcp
+        timeout: 15s
+        tcp:
+          preferred_ip_protocol: ip4
+          query_response:
+            - expect: "^220 "
+            - send: "EHLO blackbox.joluc.de"
+            - expect: "^250-STARTTLS"
+            - send: "STARTTLS"
+            - expect: "^220 "
+            - starttls: true
+            - send: "EHLO blackbox.joluc.de"
+            - expect: "^250 "
+            - send: "QUIT"
+          tls_config:
+            insecure_skip_verify: true
