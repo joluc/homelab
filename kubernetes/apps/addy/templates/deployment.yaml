@@ -118,14 +118,30 @@ spec:
               containerPort: 25
               hostPort: 25
               protocol: TCP
+          # Image bug (1.7.5): without ANONADDY_ADMIN_USERNAME its init writes the string "null"
+          # to .env. Laravel reads that as null, but postfix/AccessPolicy.php reads raw $_ENV,
+          # treats "null" as an admin username and accepts every unknown root-domain address.
+          # The policy re-reads .env per connection, so blanking the line after init is enough.
+          lifecycle:
+            postStart:
+              exec:
+                command:
+                  - sh
+                  - -c
+                  - |
+                    f=/var/www/anonaddy/.env
+                    for i in $(seq 1 180); do grep -q '^ANONADDY_ADMIN_USERNAME=' "$f" 2>/dev/null && break; sleep 1; done
+                    sed 's/^ANONADDY_ADMIN_USERNAME=.*/ANONADDY_ADMIN_USERNAME=""/' "$f" > /tmp/env.fixed && cat /tmp/env.fixed > "$f"
+                    rm -f /tmp/env.fixed
           startupProbe:
             tcpSocket:
               port: http
             periodSeconds: 5
             failureThreshold: 60
+          # Not Ready if the catch-all fix above is missing.
           readinessProbe:
-            tcpSocket:
-              port: smtp
+            exec:
+              command: ["sh", "-c", "grep -q '^ANONADDY_ADMIN_USERNAME=\"\"$' /var/www/anonaddy/.env && nc -z 127.0.0.1 25"]
             periodSeconds: 15
           livenessProbe:
             tcpSocket:
