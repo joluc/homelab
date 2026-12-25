@@ -207,6 +207,7 @@ kubectl get pods -A | grep service-name
 - **Rule:** any new `LoadBalancer` Service on port 80 or 443 must carry the label `svccontroller.k3s.cattle.io/lbpool: lan`. Without it, servicelb also puts it on control-01 and its hostPort DNAT silently steals Caddy's traffic.
 - **Never remove the `enablelb` labels.** servicelb ignores nodes without the label, so its DaemonSets keep the `enablelb=true` selector and every svclb pod (AdGuard DNS, Traefik, Minecraft) disappears. If they must go: remove all, then restart k3s on control-01.
 - servicelb only redeploys a DaemonSet when the Service's annotations change, not its labels. When changing a pool label, also change an annotation.
+- **In-cluster DNS override (live only, not in git):** ConfigMap `kube-system/coredns-custom`, key `joluc.server`, pins `auth.joluc.de` → `100.97.29.99` (control-01's Tailscale IP, Caddy listens there too) so in-cluster OIDC clients (oauth2-proxies, Grafana, ArgoCD) reach Pocket ID internally. It used to point at the IONOS gateway; forgetting it caused a 5-minute in-cluster auth outage on 2026-12-25. Update it if the edge moves again.
 - History and verification: `docs/plans/caddy-to-control-01.md` (IONOS gateway retired 2026-12-25).
 
 ### Flannel Networking
