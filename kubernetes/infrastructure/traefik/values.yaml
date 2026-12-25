@@ -18,6 +18,12 @@ traefik:
   # Service configuration with k3s ServiceLB
   service:
     type: LoadBalancer
+    labels:
+      # servicelb only on LAN nodes; control-01 :80/:443 belong to host Caddy
+      svccontroller.k3s.cattle.io/lbpool: lan
+    annotations:
+      # an annotation change makes servicelb redeploy its DaemonSet (label changes alone don't)
+      homelab.joluc.de/lbpool: lan
 
   # Enable dashboard
   ingressRoute:
