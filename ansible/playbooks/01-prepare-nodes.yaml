@@ -7,6 +7,17 @@
       ansible.builtin.hostname:
         name: "{{ inventory_hostname }}"
 
+    # control-01's /etc/hosts had lost these, so "localhost" went to Tailscale DNS and failed
+    # (Caddy could not bind its admin endpoint localhost:2019).
+    - name: Ensure localhost entries in /etc/hosts
+      ansible.builtin.lineinfile:
+        path: /etc/hosts
+        line: "{{ item }}"
+        insertbefore: BOF
+      loop:
+        - "::1\tlocalhost ip6-localhost ip6-loopback"
+        - "127.0.0.1\tlocalhost"
+
     - name: Disable swap
       ansible.builtin.command: swapoff -a
       when: ansible_swaptotal_mb > 0

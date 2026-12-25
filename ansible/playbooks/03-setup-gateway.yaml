@@ -72,11 +72,27 @@
         state: present
         filename: caddy-stable
 
+    # Pinned to the version the IONOS gateway ran. 2.11.6+ caps request headers at 16 KiB and
+    # adds 1-minute idle timeouts; upgrade deliberately, not as a side effect of a migration.
     - name: Install Caddy
       ansible.builtin.apt:
-        name: caddy
+        name: caddy=2.10.2
         state: present
         update_cache: true
+
+    - name: Hold Caddy version
+      ansible.builtin.dpkg_selections:
+        name: caddy
+        selection: hold
+
+    # A restored cert store creates /var/lib/caddy as root before the package adds the caddy
+    # user, and useradd --create-home leaves an existing dir's owner alone.
+    - name: Caddy home and data dir belong to caddy
+      ansible.builtin.file:
+        path: /var/lib/caddy
+        owner: caddy
+        group: caddy
+        recurse: true
 
     - name: Enable IP Forwarding (for VPN/Routing)
       ansible.posix.sysctl:

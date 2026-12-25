@@ -5,6 +5,8 @@ all:
       hosts:
         gateway-01:
           ansible_host: "{{ gateway_ip }}"
+        control-01:
+          ansible_host: "{{ control_plane_ip }}"
     control_plane:
       hosts:
         control-01:
