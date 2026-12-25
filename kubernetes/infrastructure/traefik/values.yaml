@@ -5,12 +5,14 @@ traefik:
       expose:
         default: true
       exposedPort: 80
+      nodePort: 30144 # Caddy proxies here (127.0.0.1 / 100.97.29.99); must stay fixed
       protocol: TCP
     websecure:
       port: 8443
       expose:
         default: true
       exposedPort: 443
+      nodePort: 30858
       protocol: TCP
 
   # Service configuration with k3s ServiceLB
