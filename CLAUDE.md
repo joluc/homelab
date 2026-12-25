@@ -211,7 +211,7 @@ kubectl get pods -A | grep service-name
 - History and verification: `docs/plans/caddy-to-control-01.md` (IONOS gateway retired 2026-12-25).
 
 ### Watchtower (outside monitoring)
-- Gatus on the IONOS box `watch-01` (85.215.234.172), public read-only status page `https://watch.joluc.de` (own Cloudflare A record). Independent of the cluster: other provider, network and DNS. Managed by `ansible/playbooks/07-setup-watchtower.yaml`; Gatus is built from the tagged source (no upstream binaries), pinned `gatus_version`, secrets in `/etc/gatus/env`.
+- Gatus on the IONOS box `watch-01` (85.215.234.172), status page `https://watch.joluc.de` behind Caddy basic auth (user/password in the ansible secret.yaml; not Pocket ID, so it works when the cluster is down), own Cloudflare A record. Only the Watchdog push path is open, guarded by its bearer token. Independent of the cluster: other provider, network and DNS. Managed by `ansible/playbooks/07-setup-watchtower.yaml`; Gatus is built from the tagged source (no upstream binaries), pinned `gatus_version`, secrets in `/etc/gatus/env`.
 - Checks: the same 24 sites as the in-cluster blackbox exporter (same healthy status codes, plus cert > 14 days), and control-01 ping, SSH, k3s API, Minecraft.
 - Dead man's switch: Alertmanager routes the always-firing `Watchdog` alert (receiver `deadmans-switch`, in homelab-secrets) to Gatus every 2m. No push for 10m → Telegram alert from outside: cluster, Prometheus or Alertmanager is down.
 - Alerts use Alertmanager's Telegram bot (`joluc_homelab_bot`, send-only). If that token is rotated, update both homelab-secrets and `gatus_telegram_token` in the ansible secret.yaml, then rerun 07.
