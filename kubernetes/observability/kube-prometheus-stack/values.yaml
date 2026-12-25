@@ -163,6 +163,13 @@ kube-prometheus-stack:
               send_resolved: true
 
 # Thanos object storage (Garage S3)
+
+  # Export the k8up job type label: the k8up chart's default rules (K8upBackupFailed, ...)
+  # join on kube_job_labels{label_k8up_io_type}, which is empty without this allowlist.
+  kube-state-metrics:
+    metricLabelsAllowlist:
+      - jobs=[k8up.io/type]
+
 thanosObjstore:
   bucket: thanos
   endpoint: garage.garage.svc.cluster.local:3900
