@@ -1,22 +1,24 @@
-# K8up operator configuration
+# Subchart values must sit under the dependency name (k8up). Until 2026-12-25 they were at the
+# top level and silently ignored: no ServiceMonitor, default resources, schedules in UTC.
 k8up:
-  # Timezone for backup schedules
-  timezone: Europe/Amsterdam
+  k8up:
+    # Timezone for backup schedules
+    timezone: Europe/Amsterdam
 
-# Enable metrics for Prometheus
-metrics:
-  serviceMonitor:
-    enabled: true
-    namespace: k8up
+  metrics:
+    serviceMonitor:
+      enabled: true
+    # Default rules: job failed alerts for backup, check, prune, archive, restore (all namespaces)
+    prometheusRule:
+      enabled: true
 
-# Operator resources
-resources:
-  requests:
-    cpu: 100m
-    memory: 128Mi
-  limits:
-    cpu: 500m
-    memory: 512Mi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
 
 # S3 backend configuration (Garage)
 # Credentials will be overridden in homelab-secrets
