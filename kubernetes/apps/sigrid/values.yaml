@@ -34,6 +34,6 @@ persistence:
   size: 2Gi
 
 ops:
-  image: python:3.13-slim
+  image: python:3.15-slim
   # Namespaces the broker never touches
   protectedNamespaces: "kube-system,argocd,sigrid"
