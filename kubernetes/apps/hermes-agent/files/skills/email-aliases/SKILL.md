@@ -19,7 +19,7 @@ python3 /opt/data/scripts/addy/aliases.py <command>
 
 | He asks | Command |
 |---|---|
-| "new alias for Zalando" | `create zalando.com` (service as its main domain, lowercase) |
+| "new alias for Zalando" | `create zalando.com` (service as its main domain, lowercase; addy's default format) |
 | "which alias did I use for the bank?" | `search bank`, then `search <domain>` if needed |
 | "show the netflix alias" | `show <full address>` |
 | "that alias is for X now" | `describe <address> x.com` |
@@ -30,7 +30,7 @@ python3 /opt/data/scripts/addy/aliases.py <command>
 Output is JSON; answer in plain words. Aliases without a service: offer to name it with `describe`.
 
 ## Creating
-Use `random_words` (default). Give him the address on its own line so he can copy it, plus the service it is tied to. Bitwarden also creates aliases directly; those have Bitwarden's description, offer to fix it with `describe` when you notice.
+Don't pass `--format`: addy's default format (his setting in the web UI) applies, same as for Bitwarden. Only pass it if he asks for a specific style (`random_characters`, `random_words`, `random_noun`). Give him the address on its own line so he can copy it, plus the service it is tied to. Bitwarden also creates aliases directly; those have Bitwarden's description, offer to fix it with `describe` when you notice.
 
 ## Spam and leaks
 `leaks` reads the butler's log of mail that came in through aliases (`/opt/data/butler/aliases/inbound.jsonl`, 90 days; you may read it with file tools in scheduled runs) and lists aliases with spam or with senders whose domain does not match the alias' service.
