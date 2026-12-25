@@ -11,3 +11,6 @@ docs/
 .DS_Store
 
 .claude/
+
+# Ansible plaintext secrets (never commit)
+ansible/inventory/group_vars/all/secret.yaml
