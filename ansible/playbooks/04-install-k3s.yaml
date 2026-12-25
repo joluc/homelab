@@ -19,6 +19,10 @@
             - traefik
           node-ip: 100.97.29.99
           flannel-iface: tailscale0
+          # servicelb allow-list. control-01 is deliberately NOT in lbpool=lan, so Traefik's
+          # svclb (80/443) stays off it and host Caddy owns those ports.
+          node-label:
+            - svccontroller.k3s.cattle.io/enablelb=true
         mode: "0644"
 
     - name: Download K3s installer
@@ -97,7 +101,12 @@
 
     # Token goes through the environment so it never shows up in the process list.
     - name: Install K3s Agent
-      ansible.builtin.command: /usr/local/bin/k3s-install.sh agent --node-ip={{ ansible_host }}
+      # enablelb + lbpool=lan: servicelb runs LAN-facing LoadBalancers (Traefik) on workers.
+      # Labels apply at registration; existing nodes were labeled with kubectl.
+      ansible.builtin.command: >-
+        /usr/local/bin/k3s-install.sh agent --node-ip={{ ansible_host }}
+        --node-label=svccontroller.k3s.cattle.io/enablelb=true
+        --node-label=svccontroller.k3s.cattle.io/lbpool=lan
       environment:
         INSTALL_K3S_VERSION: "{{ k3s_version }}"
         K3S_URL: "{{ k3s_url }}"
