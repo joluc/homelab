@@ -14,25 +14,3 @@ spec:
     - name: http
       port: 8000
       targetPort: http
----
-# Inbound SMTP via k3s ServiceLB, like minecraft-java. Port 25 is not 80/443, so no
-# lbpool label is needed. Local keeps the sender's IP for postfix RBL checks and rspamd;
-# svclb pods on nodes without the addy pod drop the traffic.
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Release.Name }}-smtp
-  labels:
-    app.kubernetes.io/name: {{ .Chart.Name }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-spec:
-  type: LoadBalancer
-  externalTrafficPolicy: Local
-  selector:
-    app.kubernetes.io/name: {{ .Chart.Name }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
-  ports:
-    - name: smtp
-      port: 25
-      targetPort: smtp
-      protocol: TCP

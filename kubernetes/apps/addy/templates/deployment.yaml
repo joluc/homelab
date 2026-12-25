@@ -112,8 +112,11 @@ spec:
             - name: http
               containerPort: 8000
               protocol: TCP
+            # hostPort, not a ServiceLB LoadBalancer: klipper's svclb masquerades the client
+            # IP, which breaks SPF/DMARC checks and RBLs. The portmap DNAT keeps the source.
             - name: smtp
               containerPort: 25
+              hostPort: 25
               protocol: TCP
           startupProbe:
             tcpSocket:
