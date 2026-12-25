@@ -5,6 +5,10 @@ all:
       hosts:
         control-01:
           ansible_host: "{{ control_plane_ip }}"
+    watchtower:
+      hosts:
+        watch-01:
+          ansible_host: "{{ watch_ip }}"
     control_plane:
       hosts:
         control-01:

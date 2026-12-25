@@ -14,3 +14,6 @@ docs/
 
 # Ansible plaintext secrets (never commit)
 ansible/inventory/group_vars/all/secret.yaml
+
+# Locally built binaries (see ansible/playbooks/07-setup-watchtower.yaml)
+ansible/files/gatus/

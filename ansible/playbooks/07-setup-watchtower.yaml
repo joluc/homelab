@@ -1,0 +1,308 @@
+---
+# Watchtower: Gatus on the IONOS box (watch.joluc.de), watching the homelab from outside.
+# Independent of the cluster on purpose: different provider, network and DNS resolvers.
+# - mirrors the in-cluster blackbox probes (same healthy status codes) plus control-01 checks
+# - dead man's switch: Alertmanager pushes its always-firing Watchdog alert every 2m;
+#   no push for 10m means the cluster, Prometheus or Alertmanager is down
+# - alerts go to Telegram via Alertmanager's bot (send-only, no polling conflict)
+# Gatus publishes no binaries, so it is built here from the tagged source (CGO off, as upstream).
+
+- name: Build Gatus binary (local)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    gatus_version: v5.38.0
+    build_dir: "{{ lookup('env', 'HOME') }}/build/gatus-src"
+    binary: "{{ playbook_dir }}/../files/gatus/gatus-{{ gatus_version }}-linux-amd64"
+  tasks:
+    - name: Check for an existing build
+      ansible.builtin.stat:
+        path: "{{ binary }}"
+      register: gatus_binary
+
+    - name: Build Gatus {{ gatus_version }} for linux/amd64
+      ansible.builtin.shell: |
+        set -e
+        mkdir -p "{{ build_dir }}" "$(dirname "{{ binary }}")"
+        cd "{{ build_dir }}"
+        rm -rf "gatus-{{ gatus_version }}"
+        git clone -q --depth 1 --branch "{{ gatus_version }}" https://github.com/TwiN/gatus.git "gatus-{{ gatus_version }}"
+        cd "gatus-{{ gatus_version }}"
+        CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "{{ binary }}" .
+      when: not gatus_binary.stat.exists
+      changed_when: true
+
+- name: Setup Watchtower (Gatus)
+  hosts: watchtower
+  become: true
+  vars:
+    gatus_version: v5.38.0
+    gatus_binary_src: "{{ playbook_dir }}/../files/gatus/gatus-{{ gatus_version }}-linux-amd64"
+    watch_host: watch.joluc.de
+
+    # Same lists and healthy codes as kubernetes/observability/blackbox-exporter.
+    sites_2xx_3xx:
+      - alertmanager
+      - analytics
+      - argocd
+      - auth
+      - dns
+      - docs
+      - grafana
+      - ha
+      - { name: metrics-proxy, path: /healthz }  # no / route by design
+      - n8n
+      - nextcloud
+      - notes
+      - perses
+      - photos
+      - preview
+      - prometheus
+      - pyroscope
+      - secrets
+      - { name: specter, path: /s }  # URL shortener, / is 404 by design
+      - spliit
+      - thanos
+      - todo
+    sites_401:
+      - logs
+      - metrics
+
+  tasks:
+    - name: Gatus system user
+      ansible.builtin.user:
+        name: gatus
+        system: true
+        shell: /usr/sbin/nologin
+        home: /var/lib/gatus
+        create_home: false
+
+    # Gatus pings unprivileged (ICMP datagram sockets). This box has ping_group_range "1 0",
+    # i.e. disabled for everyone, so allow exactly the gatus group.
+    - name: Look up gatus gid
+      ansible.builtin.getent:
+        database: group
+        key: gatus
+
+    - name: Allow unprivileged ICMP for the gatus group only
+      ansible.posix.sysctl:
+        name: net.ipv4.ping_group_range
+        value: "{{ getent_group['gatus'][1] }} {{ getent_group['gatus'][1] }}"
+        sysctl_file: /etc/sysctl.d/60-gatus-ping.conf
+        sysctl_set: true
+        state: present
+        reload: true
+
+    - name: Gatus directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: "{{ item.owner }}"
+        group: gatus
+        mode: "{{ item.mode }}"
+      loop:
+        - { path: /etc/gatus, owner: root, mode: "0750" }
+        - { path: /var/lib/gatus, owner: gatus, mode: "0750" }
+
+    - name: Install Gatus binary
+      ansible.builtin.copy:
+        src: "{{ gatus_binary_src }}"
+        dest: "/usr/local/bin/gatus-{{ gatus_version }}"
+        mode: "0755"
+      notify: Restart gatus
+
+    - name: Point /usr/local/bin/gatus at the pinned version
+      ansible.builtin.file:
+        src: "/usr/local/bin/gatus-{{ gatus_version }}"
+        dest: /usr/local/bin/gatus
+        state: link
+      notify: Restart gatus
+
+    # Secrets live here, not in config.yaml (Gatus expands ${VARS} in its config).
+    - name: Gatus secrets (environment file)
+      ansible.builtin.copy:
+        dest: /etc/gatus/env
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          TELEGRAM_TOKEN={{ gatus_telegram_token }}
+          TELEGRAM_CHAT_ID={{ gatus_telegram_chat_id }}
+          WATCHDOG_TOKEN={{ gatus_watchdog_token }}
+      no_log: true
+      notify: Restart gatus
+
+    - name: Gatus config
+      ansible.builtin.copy:
+        dest: /etc/gatus/config.yaml
+        owner: root
+        group: gatus
+        mode: "0640"
+        content: |
+          # Managed by ansible/playbooks/07-setup-watchtower.yaml
+          web:
+            address: 127.0.0.1
+            port: 8080
+          storage:
+            type: sqlite
+            path: /var/lib/gatus/data.db
+          ui:
+            title: joluc.de watchtower
+            header: joluc.de, seen from outside
+          alerting:
+            telegram:
+              token: "${TELEGRAM_TOKEN}"
+              id: "${TELEGRAM_CHAT_ID}"
+              default-alert:
+                enabled: true
+                failure-threshold: 3
+                success-threshold: 2
+                send-on-resolved: true
+          endpoints:
+          {% for s in sites_2xx_3xx %}
+          {%   set name = s.name if s is mapping else s %}
+          {%   set path = s.path if s is mapping else '' %}
+            - name: {{ name }}
+              group: sites
+              url: "https://{{ name }}.joluc.de{{ path }}"
+              interval: 60s
+              client:
+                timeout: 10s
+                ignore-redirect: true
+              conditions:
+                - "[STATUS] == any(200, 201, 204, 301, 302, 303, 307, 308)"
+                - "[CERTIFICATE_EXPIRATION] > 336h"
+              alerts:
+                - type: telegram
+          {% endfor %}
+          {% for name in sites_401 %}
+            - name: {{ name }}
+              group: sites
+              url: "https://{{ name }}.joluc.de"
+              interval: 60s
+              client:
+                timeout: 10s
+                ignore-redirect: true
+              conditions:
+                - "[STATUS] == any(200, 301, 302, 401)"
+                - "[CERTIFICATE_EXPIRATION] > 336h"
+              alerts:
+                - type: telegram
+          {% endfor %}
+            - name: ping
+              group: control-01
+              url: "icmp://{{ control_plane_ip }}"
+              interval: 60s
+              conditions:
+                - "[CONNECTED] == true"
+              alerts:
+                - type: telegram
+            - name: ssh
+              group: control-01
+              url: "tcp://{{ control_plane_ip }}:22"
+              interval: 60s
+              conditions:
+                - "[CONNECTED] == true"
+              alerts:
+                - type: telegram
+            - name: k3s-api
+              group: control-01
+              url: "tcp://{{ control_plane_ip }}:6443"
+              interval: 60s
+              conditions:
+                - "[CONNECTED] == true"
+              alerts:
+                - type: telegram
+            - name: minecraft
+              group: control-01
+              url: "tcp://minecraft.joluc.de:25565"
+              interval: 60s
+              conditions:
+                - "[CONNECTED] == true"
+              alerts:
+                - type: telegram
+          external-endpoints:
+            - name: alertmanager-watchdog
+              group: cluster
+              token: "${WATCHDOG_TOKEN}"
+              heartbeat:
+                interval: 10m
+              alerts:
+                - type: telegram
+                  failure-threshold: 1
+                  description: "No Watchdog heartbeat from Alertmanager for 10m: cluster, Prometheus or Alertmanager is down"
+      notify: Restart gatus
+
+    - name: Gatus systemd unit
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/gatus.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Gatus (watchtower)
+          After=network-online.target
+          Wants=network-online.target
+
+          [Service]
+          User=gatus
+          Group=gatus
+          EnvironmentFile=/etc/gatus/env
+          Environment=GATUS_CONFIG_PATH=/etc/gatus/config.yaml
+          ExecStart=/usr/local/bin/gatus
+          Restart=on-failure
+          RestartSec=5
+          MemoryMax=200M
+          NoNewPrivileges=true
+          ProtectSystem=strict
+          ProtectHome=true
+          PrivateTmp=true
+          ReadWritePaths=/var/lib/gatus
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Restart gatus
+
+    - name: Enable and start Gatus
+      ansible.builtin.systemd_service:
+        name: gatus
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Hold Caddy version
+      ansible.builtin.dpkg_selections:
+        name: caddy
+        selection: hold
+
+    - name: Caddyfile (status page)
+      ansible.builtin.copy:
+        dest: /etc/caddy/Caddyfile
+        mode: "0644"
+        content: |
+          {
+              email {{ email }}
+          }
+
+          {{ watch_host }} {
+              reverse_proxy 127.0.0.1:8080
+          }
+      notify: Reload Caddy
+
+    - name: Enable and start Caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        enabled: true
+        state: started
+
+  handlers:
+    - name: Restart gatus
+      ansible.builtin.systemd_service:
+        name: gatus
+        state: restarted
+        daemon_reload: true
+
+    - name: Reload Caddy
+      ansible.builtin.systemd_service:
+        name: caddy
+        state: reloaded
