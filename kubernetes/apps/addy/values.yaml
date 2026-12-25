@@ -59,9 +59,17 @@ config:
     bandwidthBytes: "1073741824"
   extraEnv: {}        # e.g. POSTFIX_SPAMHAUS_DQS_KEY via homelab-secrets
 
+# Shared Redis (kubernetes/infrastructure/redis, runs on control-01). Not optional despite the
+# upstream docs: receive-email and new-alias limits use Redis::throttle and crash without it.
+redis:
+  host: redis-master.redis.svc.cluster.local
+  port: "6379"
+  db: "3"   # paperless uses 0
+
 secrets:
   appKey: ""              # will be overridden in homelab-secrets (base64:<32 random bytes>)
   anonaddySecret: ""      # will be overridden in homelab-secrets
   dbPassword: ""          # will be overridden in homelab-secrets
   dbRootPassword: ""      # will be overridden in homelab-secrets
   rspamdWebPassword: ""   # will be overridden in homelab-secrets
+  redisPassword: ""       # will be overridden in homelab-secrets (shared Redis auth)

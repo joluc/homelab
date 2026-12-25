@@ -138,10 +138,11 @@ spec:
               port: http
             periodSeconds: 5
             failureThreshold: 60
-          # Not Ready if the catch-all fix above is missing.
+          # Not Ready if the catch-all fix above is missing. netstat, not nc: a probe connect logs a
+          # "lost connection after CONNECT" in postfix every 15s.
           readinessProbe:
             exec:
-              command: ["sh", "-c", "grep -q '^ANONADDY_ADMIN_USERNAME=\"\"$' /var/www/anonaddy/.env && nc -z 127.0.0.1 25"]
+              command: ["sh", "-c", "grep -q '^ANONADDY_ADMIN_USERNAME=\"\"$' /var/www/anonaddy/.env && netstat -ltn | grep -q ':25 '"]
             periodSeconds: 15
           livenessProbe:
             tcpSocket:
