@@ -1,4 +1,4 @@
 apiVersion: v2
 name: microbin
-version: 1.0.0
+version: 1.0.1
 description: MicroBin pastebin with expiring notes and readable animal-name links (paste.joluc.de)

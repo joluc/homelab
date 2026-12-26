@@ -16,6 +16,9 @@ spec:
       labels:
         app: {{ .Release.Name }}
     spec:
+      # The Service is named "microbin", so service links would inject MICROBIN_PORT=tcp://...
+      # which MicroBin reads as its own --port setting and crashes.
+      enableServiceLinks: false
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

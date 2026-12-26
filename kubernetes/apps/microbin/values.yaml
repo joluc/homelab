@@ -24,6 +24,7 @@ nodeSelector:
 
 env:
   MICROBIN_PUBLIC_PATH: "" # will be overriden in homelab-secrets
+  MICROBIN_PORT: "8080"
   MICROBIN_TITLE: "paste"
   # Quick handoff notes: short default expiry, nothing lives forever.
   MICROBIN_DEFAULT_EXPIRY: "1hour"
