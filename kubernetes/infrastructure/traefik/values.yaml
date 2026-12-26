@@ -48,6 +48,17 @@ traefik:
     - "--entrypoints.web.forwardedHeaders.trustedIPs=10.0.0.0/8,100.0.0.0/8"
     - "--entrypoints.web.proxyProtocol.trustedIPs=10.0.0.0/8"
 
+  # Prometheus metrics (per-service request counts, codes, latency) on the internal "metrics"
+  # entrypoint :9100. Not exposed on the LoadBalancer; scraped via a ClusterIP Service.
+  metrics:
+    prometheus:
+      service:
+        enabled: true
+      disableAPICheck: true # ServiceMonitor CRD comes from kube-prometheus-stack
+      serviceMonitor:
+        enabled: true
+        interval: 30s
+
   # Enable access logs
   accessLog:
     enabled: true

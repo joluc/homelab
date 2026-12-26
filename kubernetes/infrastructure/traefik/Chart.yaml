@@ -1,6 +1,6 @@
 apiVersion: v2
 name: traefik
-version: 1.0.1
+version: 1.0.2
 description: Traefik ingress controller for K3s homelab
 
 dependencies:
