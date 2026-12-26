@@ -2,7 +2,7 @@ app:
   # Override default values from the Nextcloud Helm chart
   # Ref: https://github.com/nextcloud/helm/blob/main/charts/nextcloud/values.yaml
 
-  replicaCount: 1
+  replicaCount: 0  # offline: setup page was public and exposed DB credentials (2026-12-26), reinstall pending
 
   persistence:
     enabled: true
