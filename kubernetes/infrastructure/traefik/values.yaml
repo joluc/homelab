@@ -25,10 +25,12 @@ traefik:
       # an annotation change makes servicelb redeploy its DaemonSet (label changes alone don't)
       homelab.joluc.de/lbpool: lan
 
-  # Enable dashboard
+  # Dashboard route disabled: it sat on the "web" entrypoint, whose NodePort (30144) is reachable
+  # on control-01's public IP, so dashboard + API were open to the internet. Use
+  # kubectl port-forward -n traefik deploy/traefik 8080 and http://localhost:8080/dashboard/ instead.
   ingressRoute:
     dashboard:
-      enabled: true
+      enabled: false
       matchRule: "" # will be overriden in homelab-secrets
       entryPoints: ["web"]
 

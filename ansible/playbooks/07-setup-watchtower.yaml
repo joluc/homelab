@@ -60,7 +60,6 @@
       - photos
       - preview
       - prometheus
-      - pyroscope
       - secrets
       - { name: specter, path: /s }  # URL shortener, / is 404 by design
       - spliit
@@ -69,6 +68,7 @@
     sites_401:
       - logs
       - metrics
+      - pyroscope
 
   tasks:
     - name: Gatus system user

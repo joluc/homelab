@@ -33,7 +33,6 @@ spec:
         - https://photos.joluc.de
         - https://preview.joluc.de
         - https://prometheus.joluc.de
-        - https://pyroscope.joluc.de
         - https://secrets.joluc.de
         # specter is a URL shortener — it only serves /s, / returns 404 by design.
         - https://specter.joluc.de/s
@@ -62,6 +61,7 @@ spec:
       static:
         - https://logs.joluc.de
         - https://metrics.joluc.de
+        - https://pyroscope.joluc.de
       labels:
         probed_by: blackbox-exporter
 ---

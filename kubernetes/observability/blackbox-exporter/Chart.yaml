@@ -1,6 +1,6 @@
 apiVersion: v2
 name: blackbox-exporter
-version: 1.0.0
+version: 1.0.1
 description: Prometheus Blackbox Exporter — HTTP/TCP/ICMP probes for *.joluc.de endpoints
 
 dependencies:

@@ -1,0 +1,19 @@
+# Basic auth for pyroscope.joluc.de: the UI and query API have no auth of their own.
+# Grafana reaches Pyroscope in-cluster and is not affected. htpasswd lives in homelab-secrets.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: pyroscope-basicauth
+  namespace: {{ .Release.Namespace }}
+spec:
+  basicAuth:
+    secret: pyroscope-basicauth-secret
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: pyroscope-basicauth-secret
+  namespace: {{ .Release.Namespace }}
+type: Opaque
+stringData:
+  users: {{ required "basicAuth.users must be set in homelab-secrets" .Values.basicAuth.users | quote }}

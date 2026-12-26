@@ -28,7 +28,7 @@ env:
   CMD_PROTOCOL_USESSL: "false"
   CMD_URL_ADDPORT: "false"
   # Guest mode for easy sharing with friends
-  CMD_ALLOW_ANONYMOUS: "true"
+  CMD_ALLOW_ANONYMOUS: "false"  # anonymous note creation let anyone host content on notes.joluc.de
   CMD_ALLOW_ANONYMOUS_EDITS: "true"
   # Security: Prevent abuse
   CMD_ALLOW_FREEURL: "false"  # Only random URLs, prevents name squatting

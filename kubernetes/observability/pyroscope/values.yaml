@@ -15,6 +15,7 @@ pyroscope:
     ingressClassName: traefik
     annotations:
       traefik.ingress.kubernetes.io/router.entrypoints: web
+      traefik.ingress.kubernetes.io/router.middlewares: pyroscope-pyroscope-basicauth@kubernetescrd
     hosts:
       - "" # will be overriden in homelab-secrets
 
@@ -26,3 +27,6 @@ pyroscope:
     limits:
       cpu: 500m
       memory: 512Mi
+
+basicAuth:
+  users: ""  # will be overridden in homelab-secrets (htpasswd)
