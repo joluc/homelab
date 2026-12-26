@@ -28,7 +28,7 @@ env:
   MICROBIN_TITLE: "paste"
   # Quick handoff notes: short default expiry, nothing lives forever.
   MICROBIN_DEFAULT_EXPIRY: "1hour"
-  MICROBIN_MAX_EXPIRY: "1week"
+  MICROBIN_MAX_EXPIRY: "24hour"
   MICROBIN_ETERNAL_PASTA: "false"
   MICROBIN_ENABLE_BURN_AFTER: "true"
   # Readable "pig-dog-cat" ids instead of hashes, that's the point of this app.
@@ -36,15 +36,13 @@ env:
   # No public listing of pastes.
   MICROBIN_PRIVATE: "true"
   MICROBIN_NO_LISTING: "true"
-  # Reading is open, creating needs MICROBIN_UPLOADER_PASSWORD (only enforced with READONLY=true).
-  MICROBIN_READONLY: "true"
-  MICROBIN_UPLOADER_PASSWORD: "" # will be overriden in homelab-secrets
+  # Open uploads, no password. Abuse surface kept small: text only (no files),
+  # 24h max expiry, and the /url/ + /u/ redirect routes are blocked at the ingress.
+  MICROBIN_NO_FILE_UPLOAD: "true"
   MICROBIN_ADMIN_USERNAME: "" # will be overriden in homelab-secrets
   MICROBIN_ADMIN_PASSWORD: "" # will be overriden in homelab-secrets
   MICROBIN_ENCRYPTION_SERVER_SIDE: "true"
   MICROBIN_ENCRYPTION_CLIENT_SIDE: "true"
-  MICROBIN_MAX_FILE_SIZE_UNENCRYPTED_MB: "50"
-  MICROBIN_MAX_FILE_SIZE_ENCRYPTED_MB: "50"
   MICROBIN_QR: "true"
   MICROBIN_DISABLE_TELEMETRY: "true"
   MICROBIN_DISABLE_UPDATE_CHECKING: "true"
