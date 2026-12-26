@@ -42,6 +42,15 @@ app:
   # host, trustedDomains, and ingress settings are configured in homelab-secrets
 
   nextcloud:
+    configs:
+      # In-cluster, auth.joluc.de resolves to control-01's Tailscale IP (CoreDNS override), which
+      # Nextcloud's SSRF guard treats as local and refuses, breaking the Pocket ID login.
+      # Single-user instance, so allowing local targets is acceptable.
+      local-remote.config.php: |-
+        <?php
+        $CONFIG = array (
+          'allow_local_remote_servers' => true,
+        );
     extraEnv:
       - name: OIDC_CLIENT_ID
         valueFrom: {secretKeyRef: {name: nextcloud-oidc, key: client-id}}
