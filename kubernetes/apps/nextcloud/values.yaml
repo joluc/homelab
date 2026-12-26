@@ -32,4 +32,40 @@ app:
       cpu: 1000m
       memory: 1Gi
 
+  # Pocket ID client (values in homelab-secrets), rendered into Secret nextcloud-oidc.
+  # Not a chart key: the subchart ignores it, templates/oidc-secret.yaml reads it.
+  oidc:
+    clientId: ""  # will be overridden in homelab-secrets
+    clientSecret: ""  # will be overridden in homelab-secrets
+    discoveryUrl: ""  # will be overridden in homelab-secrets
+
   # host, trustedDomains, and ingress settings are configured in homelab-secrets
+
+  nextcloud:
+    extraEnv:
+      - name: OIDC_CLIENT_ID
+        valueFrom: {secretKeyRef: {name: nextcloud-oidc, key: client-id}}
+      - name: OIDC_CLIENT_SECRET
+        valueFrom: {secretKeyRef: {name: nextcloud-oidc, key: client-secret}}
+      - name: OIDC_DISCOVERY_URL
+        valueFrom: {secretKeyRef: {name: nextcloud-oidc, key: discovery-url}}
+    # Runs on every start (after install/upgrade) and converges the Pocket ID login, so it
+    # can't get lost on a reinstall. Never fails the start: errors are logged, Nextcloud still boots.
+    # Emergency local login (admin): https://nextcloud.joluc.de/login?direct=1
+    hooks:
+      before-starting: |-
+        #!/bin/sh
+        occ() { php /var/www/html/occ "$@"; }
+        occ status 2>/dev/null | grep -q "installed: true" || { echo "pocket-id hook: not installed yet, skipping"; exit 0; }
+        occ app:list --shipped=false 2>/dev/null | grep -q "user_oidc:" || occ app:install user_oidc || echo "pocket-id hook: user_oidc install failed"
+        occ app:enable user_oidc >/dev/null 2>&1
+        occ user_oidc:provider "Pocket ID" \
+          --clientid="$OIDC_CLIENT_ID" --clientsecret-env=OIDC_CLIENT_SECRET \
+          --discoveryuri="$OIDC_DISCOVERY_URL" --scope="openid email profile" \
+          --unique-uid=0 --mapping-uid=preferred_username --mapping-display-name=name --mapping-email=email \
+          --use-private-key-jwt=0 --check-bearer=0 >/dev/null || echo "pocket-id hook: provider config failed"
+        # Pocket ID is the only login on the login page (direct=1 still allows the local admin).
+        occ config:app:set user_oidc allow_multiple_user_backends --value=0 >/dev/null
+        echo "pocket-id hook: done"
+        exit 0
+
