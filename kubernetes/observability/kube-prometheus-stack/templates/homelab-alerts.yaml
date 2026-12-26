@@ -317,8 +317,10 @@ spec:
 
     # ----------------------------------------------------------------------
     # Ingress (Traefik per-service metrics). Covers every *.joluc.de backend
-    # behind Traefik. Baseline traffic is tiny (probes, ~5 req/10m/service), so
-    # the bursts below are generous. Immich (photo backup) and Nextcloud (file
+    # behind Traefik. Tuned to stay quiet: baseline traffic is tiny (probes,
+    # ~5 req/10m/service), so thresholds are far above it, windows are 15m,
+    # and keep_firing_for stops resolved/firing flapping in Telegram. A backend
+    # that is fully down is EndpointDown's job, not these. Immich (photo backup) and Nextcloud (file
     # sync) do legitimate bulk uploads and are left out of the burst rules.
     # Requests a middleware rejects (e.g. microbin's blocked /u/ and /url/)
     # never reach a service; they only show in traefik_entrypoint_requests_total.
@@ -329,17 +331,18 @@ spec:
         - alert: IngressService5xxHigh
           expr: |
             (
-              sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[10m]))
-              / sum by (service) (rate(traefik_service_requests_total[10m]))
-            ) > 0.1
-            and sum by (service) (increase(traefik_service_requests_total{code=~"5.."}[10m])) >= 10
-          for: 10m
+              sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[15m]))
+              / sum by (service) (rate(traefik_service_requests_total[15m]))
+            ) > 0.2
+            and sum by (service) (increase(traefik_service_requests_total{code=~"5.."}[15m])) >= 30
+          for: 15m
+          keep_firing_for: 15m
           labels:
             severity: warning
           annotations:
             summary: "{{`{{ $labels.service }}`}} answers 5xx for {{`{{ $value | humanizePercentage }}`}} of requests"
             description: |
-              More than 10% of requests to {{`{{ $labels.service }}`}} returned 5xx over the last 10 minutes.
+              More than 20% of requests to {{`{{ $labels.service }}`}} (and at least 30) returned 5xx for 15+ minutes.
               502/504 usually means the pod is down or slow, 500 an application error.
               kubectl logs -n <namespace> deploy/<name> for the backend behind this Traefik service.
 
@@ -347,42 +350,44 @@ spec:
           # Abuse signal, e.g. someone mass-posting to the open paste.joluc.de.
           expr: |
             sum by (service) (
-              increase(traefik_service_requests_total{method=~"POST|PUT|PATCH|DELETE", service!~"immich-.*|nextcloud-.*"}[10m])
-            ) > 100
-          for: 5m
+              increase(traefik_service_requests_total{method=~"POST|PUT|PATCH|DELETE", service!~"immich-.*|nextcloud-.*"}[15m])
+            ) > 300
+          for: 10m
+          keep_firing_for: 30m
           labels:
             severity: warning
           annotations:
-            summary: "{{`{{ $labels.service }}`}}: {{`{{ $value | printf \"%.0f\" }}`}} write requests in 10m"
+            summary: "{{`{{ $labels.service }}`}}: {{`{{ $value | printf \"%.0f\" }}`}} write requests in 15m"
             description: |
               Unusual number of POST/PUT/PATCH/DELETE requests to {{`{{ $labels.service }}`}}.
               For paste.joluc.de this likely means abuse: check the microbin logs for client IPs
               and turn the uploader password back on (MICROBIN_READONLY + MICROBIN_UPLOADER_PASSWORD).
 
         - alert: IngressRequestFlood
-          # Sustained ~10 req/s on a single service: scanner, scraper or a looping client.
+          # Sustained ~10 req/s on a single service for half an hour: scanner, scraper or a looping client.
           expr: |
             sum by (service) (
-              increase(traefik_service_requests_total{service!~"immich-.*|nextcloud-.*"}[10m])
-            ) > 6000
-          for: 10m
+              increase(traefik_service_requests_total{service!~"immich-.*|nextcloud-.*"}[15m])
+            ) > 9000
+          for: 15m
+          keep_firing_for: 30m
           labels:
             severity: warning
           annotations:
-            summary: "{{`{{ $labels.service }}`}}: {{`{{ $value | printf \"%.0f\" }}`}} requests in 10m"
+            summary: "{{`{{ $labels.service }}`}}: {{`{{ $value | printf \"%.0f\" }}`}} requests in 15m"
             description: |
               {{`{{ $labels.service }}`}} has had a sustained request rate around 10 req/s or more.
               Check Traefik access logs (kubectl -n traefik logs deploy/traefik) for the client and path.
 
         - alert: IngressMetricsAbsent
           expr: absent(up{job="traefik"} == 1)
-          for: 10m
+          for: 30m
           labels:
             severity: warning
           annotations:
             summary: "Prometheus is not scraping Traefik"
             description: |
-              No healthy Traefik scrape for 10m, so the ingress alerts above are blind.
+              No healthy Traefik scrape for 30m, so the ingress alerts above are blind.
               Check the traefik-metrics Service and ServiceMonitor in the traefik namespace.
 
     # ----------------------------------------------------------------------
