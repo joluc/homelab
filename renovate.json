@@ -2,6 +2,8 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
 
+  "postUpdateOptions": ["helmUpdateSubChartArchives"],
+
   "kubernetes": {
     "managerFilePatterns": [
       "/kubernetes/.+/Chart\\.yaml$/"
