@@ -22,7 +22,6 @@
       - docs
       - grafana
       - ha
-      - home
       - jaeger
       - { name: kino, upstream: "192.168.1.102:8096" }
       - logs
@@ -47,7 +46,6 @@
       - thanos
       - todo
       - unifi
-      - vault
       - wol
 
   tasks:

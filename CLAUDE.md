@@ -59,7 +59,6 @@ kubernetes/
 - **Identity Provider**: Pocket ID (OIDC/OAuth2, auth.joluc.de)
 - **Service Auth**: OAuth2-Proxy instances (JWT validation)
 - **Secrets Management**: OpenBao (Vault fork, vault.joluc.de)
-- **Password Manager**: Vaultwarden (Bitwarden-compatible)
 
 ### Observability (Signal Lab)
 - **Metrics**: Prometheus + Thanos (long-term storage)
@@ -75,7 +74,6 @@ kubernetes/
 - **Backups**: K8up (kubernetes/infrastructure/k8up)
 
 ### Applications
-- **Dashboard**: Homarr (home.joluc.de)
 - **Automation**: n8n (workflow automation, n8n.joluc.de)
 - **Home Automation**: Home Assistant (ha.joluc.de, hostNetwork enabled for WOL)
 - **Photos**: Immich (photos.joluc.de, GPU transcoding)
@@ -183,7 +181,7 @@ ansible-playbook -i inventory playbooks/05-install-argocd.yaml
 kubectl get applications -n argocd
 
 # Force sync an application
-kubectl patch application apps-homarr -n argocd -p '{"metadata":{"annotations":{"argocd.argoproj.io/refresh":"normal"}}}' --type merge
+kubectl patch application n8n -n argocd -p '{"metadata":{"annotations":{"argocd.argoproj.io/refresh":"normal"}}}' --type merge
 
 # View helm releases
 helm list -A
