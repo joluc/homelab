@@ -58,6 +58,10 @@ traefik:
       serviceMonitor:
         enabled: true
         interval: 30s
+        jobLabel: app.kubernetes.io/name # job="traefik" (default picks a label the Service lacks)
+        # Traefik's own "service" label (the backend, e.g. microbin-microbin-80@kubernetes) must win
+        # over the target's service="traefik-metrics", otherwise it lands in exported_service.
+        honorLabels: true
 
   # Enable access logs
   accessLog:
