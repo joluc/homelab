@@ -1,14 +1,30 @@
 # Argo CD Configuration
 
 argo-cd:
+  # Chart 10.0 turned NetworkPolicies on by default; kept off so the upgrade doesn't change traffic rules.
+  global:
+    networkPolicy:
+      create: false
+
   server:
+    replicas: 1
     ingress:
       enabled: true
       ingressClassName: traefik
       annotations:
         traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
-      hosts:
-        - "" # will be overriden in homelab-secrets
+      hostname: "" # will be overriden in homelab-secrets
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+    resources:
+      limits:
+        cpu: 500m
+        memory: 256Mi
+      requests:
+        cpu: 100m
+        memory: 128Mi
 
   # Config Management
   configs:
@@ -47,20 +63,6 @@ argo-cd:
       requests:
         cpu: 100m
         memory: 256Mi
-
-  server:
-    replicas: 1
-    metrics:
-      enabled: true
-      serviceMonitor:
-        enabled: true
-    resources:
-      limits:
-        cpu: 500m
-        memory: 256Mi
-      requests:
-        cpu: 100m
-        memory: 128Mi
 
   applicationSet:
     metrics:
