@@ -1,0 +1,49 @@
+image:
+  repository: danielszabo99/microbin
+  tag: "2.1.4"
+
+ingress:
+  enabled: true
+  host: "" # will be overriden in homelab-secrets
+
+persistence:
+  enabled: true
+  storageClass: local-path
+  size: 1Gi
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi
+
+nodeSelector:
+  node-role.kubernetes.io/worker: "true"
+
+env:
+  MICROBIN_PUBLIC_PATH: "" # will be overriden in homelab-secrets
+  MICROBIN_TITLE: "paste"
+  # Quick handoff notes: short default expiry, nothing lives forever.
+  MICROBIN_DEFAULT_EXPIRY: "1hour"
+  MICROBIN_MAX_EXPIRY: "1week"
+  MICROBIN_ETERNAL_PASTA: "false"
+  MICROBIN_ENABLE_BURN_AFTER: "true"
+  # Readable "pig-dog-cat" ids instead of hashes, that's the point of this app.
+  MICROBIN_HASH_IDS: "false"
+  # No public listing of pastes.
+  MICROBIN_PRIVATE: "true"
+  MICROBIN_NO_LISTING: "true"
+  # Reading is open, creating needs MICROBIN_UPLOADER_PASSWORD (only enforced with READONLY=true).
+  MICROBIN_READONLY: "true"
+  MICROBIN_UPLOADER_PASSWORD: "" # will be overriden in homelab-secrets
+  MICROBIN_ADMIN_USERNAME: "" # will be overriden in homelab-secrets
+  MICROBIN_ADMIN_PASSWORD: "" # will be overriden in homelab-secrets
+  MICROBIN_ENCRYPTION_SERVER_SIDE: "true"
+  MICROBIN_ENCRYPTION_CLIENT_SIDE: "true"
+  MICROBIN_MAX_FILE_SIZE_UNENCRYPTED_MB: "50"
+  MICROBIN_MAX_FILE_SIZE_ENCRYPTED_MB: "50"
+  MICROBIN_QR: "true"
+  MICROBIN_DISABLE_TELEMETRY: "true"
+  MICROBIN_DISABLE_UPDATE_CHECKING: "true"
