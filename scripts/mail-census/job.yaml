@@ -43,6 +43,8 @@ spec:
               value: "${FROM_RE}"
             - name: MAILTO
               value: "${MAILTO}"
+            - name: ONLY_REASONS
+              value: "${ONLY_REASONS}"
             - name: IMAP_HOST
               value: mxe97a.netcup.net
           envFrom:

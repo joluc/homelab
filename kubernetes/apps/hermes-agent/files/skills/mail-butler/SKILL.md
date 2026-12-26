@@ -62,6 +62,13 @@ Request files go to `/opt/data/butler/requests/<unix-ts>-<n>.json` and always na
 - `{"account": "netcup", "action": "unsubscribe", "message_id": "<...>"}` (one-click only)
 - `{"account": "gmail", "action": "search", "query": "netcup mahnung"}` → results land in the done file under `results`
 
+## Permanent rules
+When Jonathan says "always", "from now on", "in future" ("Torso mails always go to Orders"), a move alone is not enough: also save a rule. Rules apply to new mail in both accounts from the next sorter run and override the built-in sorting.
+- `{"action": "add_rule", "sender": "torsoelectronics.com", "folder": "Orders"}`: `sender` is an exact address (`news@shop.de`) or a domain (`shop.de`, also matches subdomains). Take it from the mail's `from` field; prefer the domain unless the domain is shared (gmail.com, icloud.com, zendesk.com, myworkday.com: use the full address then). No wildcards or patterns.
+- Rules into Quarantine or Spam hide mail, so the sorter sends Jonathan a code on Telegram first. When he writes "confirm rule XXXX", file `{"action": "confirm_rule", "code": "XXXX"}` with exactly his code.
+- `{"action": "remove_rule", "sender": "..."}` and `{"action": "list_rules"}` (the list lands in the done file under `rules`).
+The sorter confirms new rules on Telegram itself, so just say "Rule saved, applies from the next run." Mails already sorted stay where they are; move those with move requests if he asks.
+
 ## Replying to mail
 You CAN send replies. Filing the `send` request with the code Jonathan typed is how a reply gets sent; his code is the approval, and the sorter does the SMTP part. Never tell him to send a draft from Apple Mail, and do not repeat earlier answers that said you can't send mail: they are outdated.
 

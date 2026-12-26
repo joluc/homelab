@@ -27,6 +27,10 @@ Replies (approval with a code hermes never sees):
   the original sender only, saves it in the account's Drafts folder and sends Jonathan the draft plus a 4-char code
   directly via the Telegram bot API. {"action": "send", "account": "...", "code": "K7Q2"} sends it via SMTP.
   Max 20 sends per day; drafts expire after 7 days; a new draft for the same mail replaces the old one.
+Permanent rules (shared by all accounts, handled by the netcup sorter):
+  {"action": "add_rule", "sender": "torsoelectronics.com" | "x@y.de", "folder": "Orders"}  exact sender/domain only;
+     rules into Quarantine/Spam need Jonathan's code (sent by the sorter via Telegram, then {"action": "confirm_rule", "code": "..."}).
+  {"action": "remove_rule", "sender": "..."}   {"action": "list_rules"}
 PDF attachments of queued mails are converted to text (first 1500 chars, pypdf installed once on the PVC).
 DRY_RUN=1: classify and print, move nothing, write no queue files.
 
@@ -56,6 +60,9 @@ SPAM_FOLDER = os.environ.get("SPAM_FOLDER", "Spam")
 SEARCH_FOLDERS = [x for x in os.environ.get("SEARCH_FOLDERS", "").split(",") if x]
 PYLIB = os.path.join(BUTLER_ROOT, "pylib")
 DRAFTS = os.path.join(BUTLER_ROOT, "drafts")
+RULES = os.path.join(BUTLER_ROOT, "rules", "user_rules.json")
+PENDING_RULES = os.path.join(BUTLER_ROOT, "rules", "pending")
+SENDER_RE = re.compile(r"^([a-z0-9._%+-]+@)?[a-z0-9-]+(\.[a-z0-9-]+)+$")
 DRAFTS_FOLDER = os.environ.get("DRAFTS_FOLDER", "Drafts")
 SENT_FOLDER = os.environ.get("SENT_FOLDER", "Sent")  # empty: server stores sent mail itself (Gmail)
 SMTP_HOST = os.environ.get("SMTP_HOST", "")
@@ -341,6 +348,10 @@ def process_requests(conn) -> None:
                 req["results"] = search(conn, str(req.get("query", "")))
                 status = f"{len(req['results'])} result(s)"
                 found = None
+            elif action in ("add_rule", "remove_rule", "list_rules", "confirm_rule"):
+                status = rule_action(req)
+                found = None
+                action = "search"
             elif action in ("draft_reply", "send"):
                 status = draft_reply(conn, req) if action == "draft_reply" else send_draft(conn, req)
                 req.pop("body", None) if action == "send" else None
@@ -506,6 +517,49 @@ def send_draft(conn, req: dict) -> str:
     save(os.path.join(DRAFTS, dr["id"] + ".json"), dr)
     telegram(f"✅ Sent to {dr['to']}: {dr['subject']}")
     return f"sent to {dr['to']}"
+
+
+def rule_action(req: dict) -> str:
+    import secrets
+    a = req.get("action")
+    rules = load(RULES, [])
+    if a == "list_rules":
+        req["rules"] = rules
+        return f"{len(rules)} rule(s)"
+    sender = str(req.get("sender", "")).strip().lower()
+    if a == "remove_rule":
+        new = [r for r in rules if r["sender"] != sender]
+        if len(new) == len(rules):
+            return "no such rule"
+        save(RULES, new)
+        telegram(f"🗂️ Rule removed: {sender}")
+        return "removed"
+    if a == "confirm_rule":
+        h = code_hash(str(req.get("code", "")).strip().upper())
+        for f in glob.glob(os.path.join(PENDING_RULES, "*.json")):
+            p = load(f, {})
+            if p.get("code_hmac") == h and time.time() - p.get("created", 0) < 86400:
+                os.remove(f)
+                return add_rule(p["sender"], p["folder"], rules)
+        return "rejected: no pending rule with this code"
+    folder = req.get("folder")
+    if not SENDER_RE.match(sender) or folder not in ALLOWED_FOLDERS or folder == "INBOX":
+        return "rejected: sender must be an exact address or domain, folder an existing folder"
+    if folder in ("Quarantine", "Spam"):
+        code = "".join(secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(4))
+        os.makedirs(PENDING_RULES, exist_ok=True)
+        save(os.path.join(PENDING_RULES, f"{int(time.time())}-{secrets.token_hex(3)}.json"),
+             {"sender": sender, "folder": folder, "code_hmac": code_hash(code), "created": time.time()})
+        telegram(f"🗂️ Bjørn wants a rule: always move mail from {sender} to {folder}.\nThis hides mail, so it needs your OK.\nTo allow it, reply to Bjørn:  confirm rule {code}")
+        return "waiting for Jonathan's confirmation (code sent via Telegram)"
+    return add_rule(sender, folder, rules)
+
+
+def add_rule(sender: str, folder: str, rules: list) -> str:
+    rules = [r for r in rules if r["sender"] != sender] + [{"sender": sender, "folder": folder, "added": datetime.now(timezone.utc).isoformat()}]
+    save(RULES, rules)
+    telegram(f"🗂️ New rule: mail from {sender} → {folder}")
+    return f"rule saved: {sender} -> {folder}"
 
 
 def search(conn, query: str) -> list[dict]:

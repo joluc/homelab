@@ -48,6 +48,14 @@ SELF = {a.lower() for a in PERSONAL.get("self_addresses", [])}
 # Explicit sender -> folder rules from personal.json: [[folder, sender_regex, subject_regex or ""], ...]
 # First match wins; they override every other rule and are exempt from retention.
 SENDER_RULES = [(f, re.compile(sr, re.I), re.compile(su, re.I) if su else None) for f, sr, su in PERSONAL.get("sender_rules", [])]
+# Rules Bjørn saved on Jonathan's request (USER_RULES file, written by the sorter): exact sender or domain -> folder.
+USER_RULES_FILE = os.environ.get("USER_RULES", "/data/butler/rules/user_rules.json")
+try:
+    for _r in json.load(open(USER_RULES_FILE)):
+        _s = re.escape(_r["sender"].lower())
+        SENDER_RULES.insert(0, (_r["folder"], re.compile(("^" + _s + "$") if "@" in _r["sender"] else ("(^|[@.])" + _s + "$"), re.I), None))
+except (OSError, ValueError, KeyError):
+    pass
 SCAN_FOLDERS = ["INBOX", "Archive"] + PERSONAL.get("extra_scan_folders", [])
 
 

@@ -8,7 +8,8 @@ import census as c, dryrun as d, tickets as t, execute as x
 
 EXECUTE = os.environ.get("EXECUTE") == "1"
 Q = "Quarantine"
-SOURCE = os.environ.get("SOURCE", Q)  # Quarantine: move kept mail out; other folder: move now-deleted mail to Quarantine
+SOURCE = os.environ.get("SOURCE", Q)
+ONLY_REASONS = {r.strip() for r in os.environ.get("ONLY_REASONS", "").split(",") if r.strip()}  # Quarantine: move kept mail out; other folder: move now-deleted mail to Quarantine
 conn = c.Conn(); conn.connect()
 known = d.known_correspondents(conn)
 # sender volume across all mail (same basis as the original run)
@@ -26,6 +27,8 @@ for start in range(1, count + 1, 2000):
     typ, data = conn.imap.fetch(f"{start}:{min(start + 1999, count)}", c.FETCH_ITEMS)
     for m in c.parse_fetch(data):
         action, target, reason = d.classify(m, bss.get(m["uid"], ""), known, "INBOX")
+        if ONLY_REASONS and reason not in ONLY_REASONS:
+            continue
         if SOURCE != Q:
             if action != "delete":
                 continue
