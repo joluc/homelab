@@ -44,7 +44,7 @@ argo-cd:
         enabled: true
     resources:
       limits:
-        cpu: "1"          # was 500m: CPUThrottlingHigh at ~98% (Sigrid, 2026-12-24)
+        cpu: "2"          # bursty: 11% of CFS periods throttled at 1 core (p95 490m), server-side diff since 3.6 adds load
         memory: 2Gi
       requests:
         cpu: 100m
