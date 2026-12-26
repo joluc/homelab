@@ -1,6 +1,6 @@
 image:
   repository: clickhouse/clickhouse-server
-  tag: 26.12.7.8-alpine
+  tag: 26.12.8.12-alpine
 
 auth:
   username: "default"
