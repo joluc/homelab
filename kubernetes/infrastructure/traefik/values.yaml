@@ -49,9 +49,8 @@ traefik:
     - "--entrypoints.web.proxyProtocol.trustedIPs=10.0.0.0/8"
 
   # Enable access logs
-  logs:
-    access:
-      enabled: true
+  accessLog:
+    enabled: true
 
   # Persistence for Traefik data
   persistence:
