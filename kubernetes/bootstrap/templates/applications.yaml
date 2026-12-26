@@ -41,4 +41,22 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+  {{- with $.Values.skipSchemaValidation }}
+  # Lists are replaced by the patch, so both sources are repeated in full.
+  templatePatch: |
+    {{ `{{- if has .path.basename (list` }}{{ range . }} {{ . | quote }}{{ end }}{{ `) }}` }}
+    spec:
+      sources:
+        - repoURL: 'https://github.com/joluc/homelab-secrets.git'
+          targetRevision: main
+          ref: secrets
+        - repoURL: {{ $.Values.repoURL }}
+          targetRevision: {{ $.Values.targetRevision }}
+          path: '{{ `{{ .path.path }}` }}'
+          helm:
+            skipSchemaValidation: true
+            valueFiles:
+              - '$secrets/{{ `{{ .path.path }}` }}/values.yaml'
+    {{ `{{- end }}` }}
+  {{- end }}
 {{- end }}

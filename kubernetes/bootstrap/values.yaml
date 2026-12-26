@@ -12,3 +12,8 @@ applications:
     path: kubernetes/observability
   - name: apps
     path: kubernetes/apps
+
+# Apps whose chart schema $refs external URLs, which Helm 4.3.3 (Argo CD 3.6.6+) refuses to load.
+# Remove an entry once its chart bundles the schema (immich: immich-app/immich-charts#428).
+skipSchemaValidation:
+  - immich
