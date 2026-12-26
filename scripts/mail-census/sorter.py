@@ -2,8 +2,10 @@
 """Mail butler sorter: the only component with mail access. No AI involved.
 
 MODE=sort (every 15 min):
-  - week rule: only junk (Quarantine) and spam leave INBOX immediately; every other mail stays in INBOX for
-    INBOX_DAYS (7) and is then filed into its folder (state "pending": uid -> target folder)
+  - INBOX rules (state "pending": uid -> target folder):
+      spam -> the account's junk folder immediately
+      junk (Quarantine, Notifications) -> stays in INBOX until Jonathan has read it (or deletes it), then filed
+      everything else -> stays in INBOX for INBOX_DAYS (7), then filed
   - new INBOX mail (UID > last seen) is classified with the rules in dryrun.py
   - notifications -> Notifications (7-day rolling), marketing/unsubscribed/retention -> Quarantine,
     everything else -> its folder; uncertain mail stays in INBOX
@@ -66,7 +68,8 @@ LOG = os.path.join(STATE_DIR, "sorter-log.jsonl")
 COUNTS_CACHE = os.path.join(STATE_DIR, "sender-counts.json")
 FIRST_RUN_SINCE = os.environ.get("FIRST_RUN_SINCE", "23-Dec-2026")
 NO_QUEUE = {"Notifications", "Quarantine", "Spam"}
-IMMEDIATE = {"Quarantine", "Spam"}  # junk and spam leave INBOX right away; the rest waits INBOX_DAYS
+IMMEDIATE = {"Spam"}                        # spam leaves INBOX right away
+AFTER_READ = {"Quarantine", "Notifications"}  # junk waits until read; everything else waits INBOX_DAYS
 INBOX_DAYS = int(os.environ.get("INBOX_DAYS", "7"))
 REQUESTS = os.path.join(BUTLER_ROOT, "requests")
 ALLOWED_FOLDERS = ["INBOX", "Action", "Tickets", "Tickets/Past", "Finance", "Orders", "Travel & Mobility",
@@ -192,33 +195,37 @@ def move_uids(conn, dest: str, uids: list[int]) -> None:
 
 
 def file_aged_pending(conn, state: dict) -> None:
-    """Move pending mails that have been in INBOX for INBOX_DAYS."""
+    """File pending mails: junk once read, everything else after INBOX_DAYS."""
     pending = state.get("pending", {})
     if not pending:
         return
     conn.imap.select("INBOX", readonly=DRY)
-    typ, data = conn.imap.uid("FETCH", ",".join(pending), "(UID INTERNALDATE)")
-    present, aged = set(), set()
+    typ, data = conn.imap.uid("FETCH", ",".join(pending), "(UID FLAGS INTERNALDATE)")
+    present, aged, seen = set(), set(), set()
     cutoff = datetime.now(timezone.utc) - timedelta(days=INBOX_DAYS)
     for item in data:
         raw = item[0] if isinstance(item, tuple) else item
         mu = re.search(rb"UID (\d+)", raw or b"")
         md = re.search(rb'INTERNALDATE "([^"]+)"', raw or b"")
         if mu:
-            present.add(mu.group(1).decode())
+            u = mu.group(1).decode()
+            present.add(u)
             if md and datetime.strptime(md.group(1).decode(), "%d-%b-%Y %H:%M:%S %z") < cutoff:
-                aged.add(mu.group(1).decode())
+                aged.add(u)
+            if b"\\Seen" in (raw or b""):
+                seen.add(u)
     moves: dict[str, list[int]] = {}
     for uid in list(pending):
         if uid not in present:
             pending.pop(uid)  # moved or deleted by Jonathan
-        elif uid in aged:
+        elif (pending[uid] in AFTER_READ and uid in seen) or (pending[uid] not in AFTER_READ and uid in aged):
             moves.setdefault(pending.pop(uid), []).append(int(uid))
     if moves and not DRY:
         for dest, us in moves.items():
             move_uids(conn, dest, us)
     if moves:
-        c.log(f"filed after {INBOX_DAYS} days in INBOX: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
+        c.log("filed from INBOX (junk after reading, rest after "
+              f"{INBOX_DAYS} days): " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
     state["pending"] = pending
 
 
