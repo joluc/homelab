@@ -45,6 +45,9 @@ def _alt(key: str) -> str:
 
 
 SELF = {a.lower() for a in PERSONAL.get("self_addresses", [])}
+# Explicit sender -> folder rules from personal.json: [[folder, sender_regex, subject_regex or ""], ...]
+# First match wins; they override every other rule and are exempt from retention.
+SENDER_RULES = [(f, re.compile(sr, re.I), re.compile(su, re.I) if su else None) for f, sr, su in PERSONAL.get("sender_rules", [])]
 SCAN_FOLDERS = ["INBOX", "Archive"] + PERSONAL.get("extra_scan_folders", [])
 
 
@@ -102,6 +105,11 @@ def classify(msg: dict, bs: str, known: set[str], folder: str) -> tuple[str, str
     pdf, pkpass, names = t.has_attachment(bs)
     att = " ".join(names)
 
+
+    # 0a. Explicit sender rules (personal.json)
+    for folder_, srx, surx in SENDER_RULES:
+        if srx.search(sender) and (surx is None or surx.search(subj)):
+            return "move", folder_, "sender rule"
 
     # 0. Tagged by netcup's spam filter (delivered to INBOX with ***SPAM*** in the subject)
     if re.match(r"\s*\*{3}\s*spam\s*\*{3}", subj, re.I):
