@@ -20,6 +20,7 @@ spec:
             - sh
             - -c
             - |
+              mkdir -p /pvc/consume && chown 1000:1000 /pvc/consume
               until nc -z -v -w30 {{ .Values.postgresql.host }} {{ .Values.postgresql.port }}
               do
                 echo "Waiting for PostgreSQL to be ready..."
@@ -30,6 +31,9 @@ spec:
                 echo "Waiting for Redis to be ready..."
                 sleep 5
               done
+          volumeMounts:
+            - name: {{ .Release.Name }}-data
+              mountPath: /pvc
       containers:
         - name: {{ .Release.Name }}-main
           image: {{ .Values.image.repository }}:{{ .Values.image.tag }}
@@ -81,6 +85,56 @@ spec:
             - name: {{ .Release.Name }}-data
               mountPath: /usr/src/paperless/export
               subPath: export
+            - name: {{ .Release.Name }}-data
+              mountPath: /usr/src/paperless/consume
+              subPath: consume
+        {{- if .Values.nextcloud.enabled }}
+        - name: nextcloud-inbox
+          image: {{ .Values.nextcloud.rclone.image }}
+          command: ["/bin/sh", "-c"]
+          args:
+            - |
+              export RCLONE_CONFIG_NC_PASS="$(rclone obscure "$NC_PASSWORD")"
+              echo "moving new files from Nextcloud:${NC_FOLDER} to /consume every ${INTERVAL}s"
+              while true; do
+                # --min-age: skip files still being uploaded; dotfiles and partial uploads are ignored
+                rclone move "nc:${NC_FOLDER}" /consume --min-age 1m --exclude ".*" --exclude "*.part" \
+                  --no-traverse --stats-log-level NOTICE --stats 0 -v 2>&1 | grep -v "^$" || true
+                sleep "$INTERVAL"
+              done
+          env:
+            - name: RCLONE_CONFIG_NC_TYPE
+              value: webdav
+            - name: RCLONE_CONFIG_NC_VENDOR
+              value: nextcloud
+            - name: RCLONE_CONFIG_NC_URL
+              value: {{ .Values.nextcloud.webdavUrl | quote }}
+            - name: RCLONE_CONFIG_NC_USER
+              value: {{ required "nextcloud.username must be set in homelab-secrets" .Values.nextcloud.username | quote }}
+            - name: NC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secret
+                  key: nextcloud_password
+            - name: NC_FOLDER
+              value: {{ .Values.nextcloud.consumeFolder | quote }}
+            - name: INTERVAL
+              value: {{ .Values.nextcloud.rclone.interval | quote }}
+            - name: HOME
+              value: /tmp
+          securityContext:
+            runAsUser: 1000 # same uid as Paperless (USERMAP_UID), so it can delete consumed files
+            runAsGroup: 1000
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            {{- toYaml .Values.nextcloud.rclone.resources | nindent 12 }}
+          volumeMounts:
+            - name: {{ .Release.Name }}-data
+              mountPath: /consume
+              subPath: consume
+        {{- end }}
       volumes:
         - name: {{ .Release.Name }}-data
           persistentVolumeClaim:

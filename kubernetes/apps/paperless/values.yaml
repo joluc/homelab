@@ -2,12 +2,25 @@ image:
   repository: ghcr.io/paperless-ngx/paperless-ngx
   tag: "3.6.3"
 
-# Nextcloud integration
+# Nextcloud inbox: an rclone sidecar moves new files from the Nextcloud folder into the
+# consume dir (on the PVC) every minute; Paperless imports and deletes them there.
+# The folder belongs to the Nextcloud user "paperless" and is shared with joluc.
 nextcloud:
   enabled: true
-  webdavUrl: "https://nextcloud.joluc.de/remote.php/dav/files"
-  consumeFolder: "Paperless" # Folder name in Nextcloud to watch for documents
-  # Credentials will be configured via app password or service account
+  webdavUrl: "https://nextcloud.joluc.de/remote.php/dav/files/paperless"
+  consumeFolder: "Paperless"
+  username: "" # will be overridden in homelab-secrets
+  password: "" # will be overridden in homelab-secrets
+  rclone:
+    image: rclone/rclone:1.76.1
+    interval: 60 # seconds
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
 
 # PostgreSQL configuration
 postgresql:
@@ -25,7 +38,7 @@ redis:
 
 # Paperless configuration
 paperlessUrl: "https://docs.joluc.de"
-appSecret: "my_strong_secret"
+appSecret: "" # will be overridden in homelab-secrets
 
 # Ingress
 ingress:
