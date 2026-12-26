@@ -9,7 +9,7 @@ immichApp:
       containers:
         main:
           image:
-            tag: v2.5.6
+            tag: v4.0.1
           env:
             DB_HOSTNAME: postgres-postgresql.postgres.svc.cluster.local
             DB_DATABASE_NAME: immich
@@ -44,7 +44,7 @@ immichApp:
         containers:
           main:
             image:
-              tag: v2.5.6
+              tag: v4.0.1
             resources:
               requests:
                 cpu: 500m
@@ -74,7 +74,7 @@ immichApp:
         containers:
           main:
             image:
-              tag: v2.5.6
+              tag: v4.0.1
             resources:
               requests:
                 cpu: 500m
