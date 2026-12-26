@@ -2,8 +2,8 @@
 """Mail butler sorter: the only component with mail access. No AI involved.
 
 MODE=sort (every 15 min):
-  - read rule: only junk (Quarantine) and spam leave INBOX immediately; every other mail stays in INBOX until
-    it is read (\\Seen) and is filed on the next run after that (state "pending": uid -> target folder)
+  - week rule: only junk (Quarantine) and spam leave INBOX immediately; every other mail stays in INBOX for
+    INBOX_DAYS (7) and is then filed into its folder (state "pending": uid -> target folder)
   - new INBOX mail (UID > last seen) is classified with the rules in dryrun.py
   - notifications -> Notifications (7-day rolling), marketing/unsubscribed/retention -> Quarantine,
     everything else -> its folder; uncertain mail stays in INBOX
@@ -63,13 +63,11 @@ STATE_DIR = os.environ.get("STATE_DIR", "/data/butler")
 STATE = os.path.join(STATE_DIR, "sorter-state.json")
 QUEUE = os.path.join(BUTLER_ROOT, "queue", "pending")
 LOG = os.path.join(STATE_DIR, "sorter-log.jsonl")
-# Every mail that came in through an addy alias (spam included), for the email-aliases skill.
-ALIAS_LOG = os.path.join(BUTLER_ROOT, "aliases", "inbound.jsonl")
-ALIAS_LOG_DAYS = 90
 COUNTS_CACHE = os.path.join(STATE_DIR, "sender-counts.json")
 FIRST_RUN_SINCE = os.environ.get("FIRST_RUN_SINCE", "23-Dec-2026")
 NO_QUEUE = {"Notifications", "Quarantine", "Spam"}
-IMMEDIATE = {"Quarantine", "Spam"}  # junk and spam leave INBOX right away; the rest waits until read
+IMMEDIATE = {"Quarantine", "Spam"}  # junk and spam leave INBOX right away; the rest waits INBOX_DAYS
+INBOX_DAYS = int(os.environ.get("INBOX_DAYS", "7"))
 REQUESTS = os.path.join(BUTLER_ROOT, "requests")
 ALLOWED_FOLDERS = ["INBOX", "Action", "Tickets", "Tickets/Past", "Finance", "Orders", "Travel & Mobility",
                    "Accounts & Security", "Domains & Hosting", "Newsletters", "Notifications", "Personal", "Quarantine", "Spam"]
@@ -193,32 +191,34 @@ def move_uids(conn, dest: str, uids: list[int]) -> None:
         raise SystemExit(f"MOVE to {dest} failed: {resp}")
 
 
-def file_read_pending(conn, state: dict) -> None:
-    """Move pending mails that have been read since the last run."""
+def file_aged_pending(conn, state: dict) -> None:
+    """Move pending mails that have been in INBOX for INBOX_DAYS."""
     pending = state.get("pending", {})
     if not pending:
         return
     conn.imap.select("INBOX", readonly=DRY)
-    typ, data = conn.imap.uid("FETCH", ",".join(pending), "(UID FLAGS)")
-    present, seen = set(), set()
+    typ, data = conn.imap.uid("FETCH", ",".join(pending), "(UID INTERNALDATE)")
+    present, aged = set(), set()
+    cutoff = datetime.now(timezone.utc) - timedelta(days=INBOX_DAYS)
     for item in data:
         raw = item[0] if isinstance(item, tuple) else item
-        mm = re.search(rb"UID (\d+)", raw or b"")
-        if mm:
-            present.add(mm.group(1).decode())
-            if b"\\Seen" in raw:
-                seen.add(mm.group(1).decode())
+        mu = re.search(rb"UID (\d+)", raw or b"")
+        md = re.search(rb'INTERNALDATE "([^"]+)"', raw or b"")
+        if mu:
+            present.add(mu.group(1).decode())
+            if md and datetime.strptime(md.group(1).decode(), "%d-%b-%Y %H:%M:%S %z") < cutoff:
+                aged.add(mu.group(1).decode())
     moves: dict[str, list[int]] = {}
     for uid in list(pending):
         if uid not in present:
             pending.pop(uid)  # moved or deleted by Jonathan
-        elif uid in seen:
+        elif uid in aged:
             moves.setdefault(pending.pop(uid), []).append(int(uid))
     if moves and not DRY:
         for dest, us in moves.items():
             move_uids(conn, dest, us)
     if moves:
-        c.log("filed after reading: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
+        c.log(f"filed after {INBOX_DAYS} days in INBOX: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items()))
     state["pending"] = pending
 
 
@@ -227,7 +227,7 @@ def sort_new(conn) -> None:
     typ, resp = conn.imap.status("INBOX", "(UIDVALIDITY)")
     uidvalidity = int(re.search(rb"UIDVALIDITY (\d+)", resp[0]).group(1))
     if state.get("uidvalidity") == uidvalidity:
-        file_read_pending(conn, state)
+        file_aged_pending(conn, state)
     else:
         state["pending"] = {}
     conn.imap.select("INBOX", readonly=DRY)
@@ -239,7 +239,7 @@ def sort_new(conn) -> None:
         typ, data = conn.imap.uid("SEARCH", None, f"SINCE {FIRST_RUN_SINCE}")
     uids = sorted(int(u) for u in data[0].split() if not same or int(u) > state["last_uid"])
     if not uids:
-        c.log(f"no new mail ({len(state.get('pending', {}))} waiting to be read)")
+        c.log(f"no new mail ({len(state.get('pending', {}))} waiting in INBOX)")
         if not DRY:
             if not state.get("last_uid"):
                 allu = conn.imap.uid("SEARCH", None, "ALL")[1][0].split()
@@ -276,7 +276,6 @@ def sort_new(conn) -> None:
             item = {"account": ACCOUNT, "uid": m["uid"], "uidvalidity": uidvalidity, "message_id": mid, "folder": dest, "reason": reason,
                     "pdf_text": pdf,
                     "from": sender, "from_name": m["from_name"], "subject": m["subject"],
-                    "alias": m.get("alias", ""), "addy_spam": m.get("addy_spam", False),
                     "date": m["date"].isoformat() if m["date"] else "", "attachments": atts, "snippet": text}
             if not DRY:
                 path = os.path.join(QUEUE, f"{int(time.time())}-{ACCOUNT}-{m['uid']}.json")
@@ -285,13 +284,7 @@ def sort_new(conn) -> None:
         if log:
             log.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "uid": m["uid"], "dest": dest, "reason": reason,
                                   "from": sender, "subject": m["subject"][:120]}, ensure_ascii=False) + "\n")
-        if m.get("alias") and not DRY:
-            os.makedirs(os.path.dirname(ALIAS_LOG), exist_ok=True)
-            with open(ALIAS_LOG, "a") as al:
-                al.write(json.dumps({"ts": datetime.now(timezone.utc).isoformat(), "account": ACCOUNT, "alias": m["alias"],
-                                     "from": sender, "subject": m["subject"][:120], "dest": dest, "reason": reason,
-                                     "addy_spam": m.get("addy_spam", False)}, ensure_ascii=False) + "\n")
-        if dest in IMMEDIATE or (dest != "INBOX" and m["seen"]):
+        if dest in IMMEDIATE:
             moves.setdefault(dest, []).append(m["uid"])
         elif dest != "INBOX":
             state.setdefault("pending", {})[str(m["uid"])] = dest
@@ -303,7 +296,7 @@ def sort_new(conn) -> None:
         state.update({"uidvalidity": uidvalidity, "last_uid": max(uids), "updated": datetime.now(timezone.utc).isoformat()})
         save(STATE, state)
     c.log(f"processed {len(msgs)} new mails: " + ", ".join(f"{k}={len(v)}" for k, v in moves.items())
-          + f"; {len(state.get('pending', {}))} waiting in INBOX until read")
+          + f"; {len(state.get('pending', {}))} waiting in INBOX ({INBOX_DAYS} days)")
 
 
 def find_message(conn, message_id: str) -> tuple[str, int] | None:
@@ -538,18 +531,7 @@ def search(conn, query: str) -> list[dict]:
     return sorted(results, key=lambda r: r["date"], reverse=True)[:10]
 
 
-def trim_alias_log() -> None:
-    if DRY or not os.path.exists(ALIAS_LOG):
-        return
-    cutoff = (datetime.now(timezone.utc) - timedelta(days=ALIAS_LOG_DAYS)).isoformat()
-    keep = [ln for ln in open(ALIAS_LOG) if ln.strip() and json.loads(ln).get("ts", "") >= cutoff]
-    with open(ALIAS_LOG + ".tmp", "w") as f:
-        f.writelines(keep)
-    os.replace(ALIAS_LOG + ".tmp", ALIAS_LOG)
-
-
 def maint(conn) -> None:
-    trim_alias_log()
     for src, dest, days in (("Notifications", "Quarantine", 7), ("Tickets", "Tickets/Past", 45)):
         typ, data = conn.imap.select(c.quote(enc(src)), readonly=DRY)
         if typ != "OK":

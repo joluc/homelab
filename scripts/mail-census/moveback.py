@@ -11,6 +11,6 @@ hits = [m for m in c.parse_fetch(data) if re.search(rx, d.real_sender(m["from_ad
 for m in hits:
     print(f"  {m['from_addr'][:40]:40} {m['subject'][:60]}")
 if hits:
-    typ, _ = conn.imap.uid("MOVE", ",".join(str(m["uid"]) for m in hits), c.quote(dest))
+    typ, _ = conn.imap.uid("MOVE", ",".join(str(m["uid"]) for m in hits), c.quote(dest.replace("&", "&-")))
     print(f"moved {len(hits)} -> {dest}: {typ}")
 conn.imap.logout()
