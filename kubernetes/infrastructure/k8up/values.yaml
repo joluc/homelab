@@ -8,9 +8,96 @@ k8up:
   metrics:
     serviceMonitor:
       enabled: true
-    # Default rules: job failed alerts for backup, check, prune, archive, restore (all namespaces)
     prometheusRule:
       enabled: true
+      # The upstream defaults are partly broken: K8upResticErrors needs a pushgateway metric we don't
+      # have, and K8upBackupNotRunning sums away the namespace (and the schedule gauge carries it as
+      # exported_namespace), so it can never fire. The job-failed rules are re-added below as-is.
+      createDefaultRules: false
+      additionalRules:
+        # Same as upstream jobFailedRulesFor. A failed Job stays until failedJobsHistoryLimit
+        # pushes it out, so delete it after fixing the cause to clear the alert.
+        - alert: K8upBackupFailed
+          expr: (sum(kube_job_status_failed) by (job_name, namespace) * on (job_name, namespace) group_right () kube_job_labels{label_k8up_io_type="backup"}) > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "k8up backup job {{ $labels.job_name }} in {{ $labels.namespace }} failed"
+            runbook_url: https://k8up.io/k8up/explanations/runbooks/K8upBackupFailed.html
+        - alert: K8upCheckFailed
+          expr: (sum(kube_job_status_failed) by (job_name, namespace) * on (job_name, namespace) group_right () kube_job_labels{label_k8up_io_type="check"}) > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "k8up check job {{ $labels.job_name }} in {{ $labels.namespace }} failed: the restic repository may be damaged"
+            runbook_url: https://k8up.io/k8up/explanations/runbooks/K8upCheckFailed.html
+        - alert: K8upPruneFailed
+          expr: (sum(kube_job_status_failed) by (job_name, namespace) * on (job_name, namespace) group_right () kube_job_labels{label_k8up_io_type="prune"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "k8up prune job {{ $labels.job_name }} in {{ $labels.namespace }} failed"
+            runbook_url: https://k8up.io/k8up/explanations/runbooks/K8upPruneFailed.html
+        - alert: K8upRestoreFailed
+          expr: (sum(kube_job_status_failed) by (job_name, namespace) * on (job_name, namespace) group_right () kube_job_labels{label_k8up_io_type="restore"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "k8up restore job {{ $labels.job_name }} in {{ $labels.namespace }} failed"
+            runbook_url: https://k8up.io/k8up/explanations/runbooks/K8upRestoreFailed.html
+        - alert: K8upArchiveFailed
+          expr: (sum(kube_job_status_failed) by (job_name, namespace) * on (job_name, namespace) group_right () kube_job_labels{label_k8up_io_type="archive"}) > 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: "k8up archive job {{ $labels.job_name }} in {{ $labels.namespace }} failed"
+            runbook_url: https://k8up.io/k8up/explanations/runbooks/K8upArchiveFailed.html
+
+        # Staleness: a namespace with a Schedule (now and 26h ago, so a new schedule gets its first
+        # night) but no backup Job that completed successfully in the last 26h. Catches the silent
+        # cases the failed-job rules miss: schedule not firing, jobs stuck Pending, operator wedged.
+        - alert: K8upBackupStale
+          expr: |
+            group by (namespace) (label_replace(k8up_schedules_gauge, "namespace", "$1", "exported_namespace", "(.+)"))
+            and on (namespace)
+            group by (namespace) (label_replace(k8up_schedules_gauge offset 26h, "namespace", "$1", "exported_namespace", "(.+)"))
+            unless on (namespace)
+            (max by (namespace) (kube_job_status_completion_time * on (namespace, job_name) group_left () kube_job_labels{label_k8up_io_type="backup"}) > time() - 26 * 3600)
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "No successful k8up backup in {{ $labels.namespace }} for over 26h"
+            description: |
+              kubectl -n {{ $labels.namespace }} get schedules.k8up.io,backups.k8up.io,jobs
+              Check the latest Backup's conditions and the operator logs (kubectl -n k8up logs deploy/k8up).
+        # Checks run weekly; 8 days leaves a day of slack.
+        - alert: K8upCheckStale
+          expr: |
+            group by (namespace) (label_replace(k8up_schedules_gauge, "namespace", "$1", "exported_namespace", "(.+)"))
+            and on (namespace)
+            group by (namespace) (label_replace(k8up_schedules_gauge offset 8d, "namespace", "$1", "exported_namespace", "(.+)"))
+            unless on (namespace)
+            (max by (namespace) (kube_job_status_completion_time * on (namespace, job_name) group_left () kube_job_labels{label_k8up_io_type="check"}) > time() - 8 * 86400)
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful k8up repository check in {{ $labels.namespace }} for over 8 days"
+        # Both stale rules key off the operator's schedule gauge: without the scrape they go quiet.
+        - alert: K8upMetricsAbsent
+          expr: absent(up{job="k8up-metrics"} == 1)
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Prometheus is not scraping the k8up operator: backup staleness alerts are blind"
+            description: kubectl -n k8up get pods,servicemonitor
 
   resources:
     requests:

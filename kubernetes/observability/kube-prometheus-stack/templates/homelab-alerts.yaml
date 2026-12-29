@@ -220,18 +220,8 @@ spec:
             description: |
               Backup jobs in {{`{{ $labels.namespace }}`}} have been Pending for over 2 hours. K8up/backup
               jobs typically finish in minutes — something is wrong with scheduling or storage.
-
-        - alert: BackupJobFailed
-          expr: |
-            kube_job_status_failed{job_name=~".*backup.*"} > 0
-          for: 1h
-          labels:
-            severity: critical
-          annotations:
-            summary: "Backup job {{`{{ $labels.namespace }}`}}/{{`{{ $labels.job_name }}`}} failed"
-            description: |
-              {{`{{ $labels.namespace }}`}}/{{`{{ $labels.job_name }}`}} finished with a failure. You may not have
-              a recent backup for whatever this job protects.
+        # Failed and stale k8up jobs: K8up* rules in kubernetes/infrastructure/k8up/values.yaml.
+        # Failed NAS mirror: BackupMirror* rules in kubernetes/infrastructure/backup-mirror.
 
     # ----------------------------------------------------------------------
     # OpenSearch cluster — the one that started this whole incident. Fire

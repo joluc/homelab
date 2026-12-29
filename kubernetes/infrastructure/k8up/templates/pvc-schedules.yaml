@@ -355,3 +355,74 @@ spec:
     schedule: '0 5 * * *'
     retention:
       keepDaily: 7
+---
+# HedgeDoc backup schedule: uploaded images (notes themselves are in postgres)
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: hedgedoc-backup
+  namespace: hedgedoc
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '15 2 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+
+  check:
+    schedule: '20 4 * * 1'
+
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7
+---
+# Sigrid backup schedule: the hermes home (memory, sessions, cron, config, auth). /opt/data is
+# 0700 uid 10000 with 0600 files (.env, auth.json), so restic runs as root.
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: sigrid-backup
+  namespace: sigrid
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '45 3 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+    podSecurityContext:
+      runAsUser: 0
+
+  check:
+    schedule: '20 4 * * 2'
+
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7
