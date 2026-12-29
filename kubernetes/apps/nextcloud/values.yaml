@@ -9,20 +9,28 @@ app:
     storageClass: "local-path"
     size: 10Gi
 
-  # Nextcloud is Apache + PHP + occ init: too heavy for 1GB Pi 3 nodes (pi-04, pi-05)
-  # which kills the pod before the liveness probe passes. Pin to Pi 4+ workers.
+  # Pinned to redditcomp (amd64 laptop): on pi-01 status.php kept stalling past the probe
+  # timeout and the pod restarted 110 times. The local-path volume lives on this node, so
+  # moving it again means copying the data (see the 2026-12-29 move: tar stream between pods).
   nodeSelector:
-    node-role.kubernetes.io/worker: "true"
-  affinity:
-    nodeAffinity:
-      requiredDuringSchedulingIgnoredDuringExecution:
-        nodeSelectorTerms:
-          - matchExpressions:
-              - key: kubernetes.io/hostname
-                operator: NotIn
-                values:
-                  - pi-04
-                  - pi-05
+    kubernetes.io/hostname: redditcomp
+
+  # Startup gets up to 5 min (before-starting hook runs occ), liveness only kills after
+  # 6 x 10s timeouts so short Postgres/DNS stalls over the Tailscale path don't restart it.
+  startupProbe:
+    enabled: true
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+  livenessProbe:
+    initialDelaySeconds: 0
+    timeoutSeconds: 10
+    failureThreshold: 6
+  readinessProbe:
+    initialDelaySeconds: 0
+    timeoutSeconds: 10
+    failureThreshold: 3
 
   resources:
     requests:
