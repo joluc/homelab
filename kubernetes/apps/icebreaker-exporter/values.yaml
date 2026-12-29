@@ -4,7 +4,7 @@ icebreaker-exporter:
 
   image:
     repository: ghcr.io/joluc/icebreaker-exporter
-    tag: "v0.2.0"
+    tag: "v0.2.1"
 
   config:
     refreshInterval: "10m"

@@ -2,7 +2,7 @@
 oomkill-exporter:
   image:
     repository: ghcr.io/joluc/oomkill-exporter
-    tag: v1.0.0
+    tag: v1.0.1
     pullPolicy: IfNotPresent
 
   config:
