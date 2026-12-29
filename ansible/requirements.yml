@@ -1,6 +1,8 @@
 ---
 collections:
-  - name: community.general # ufw, modprobe
+  # community.general: ufw, modprobe
+  - name: community.general
     version: ">=14.0.0,<15.0.0"
-  - name: ansible.posix # sysctl, authorized_key
+  # ansible.posix: sysctl, authorized_key
+  - name: ansible.posix
     version: ">=2.2.0,<3.0.0"
