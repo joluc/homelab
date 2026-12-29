@@ -1,0 +1,23 @@
+# Only group creation needs a Pocket ID login; everything else (shared group links) goes
+# straight to Spliit via its own Ingress. Groups are created by the tRPC mutation groups.create,
+# which httpBatchLink may batch with other calls (/api/trpc/groups.get,groups.create?batch=1),
+# hence the regex. Traefik matches the decoded path (verified: groups%2Ecreate is gated too).
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: spliit-create-group
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: >-
+        Host(`{{ .Values.host }}`) && (
+          PathPrefix(`/oauth2/`) ||
+          PathPrefix(`/groups/create`) ||
+          PathRegexp(`^/api/trpc/.*groups\.create`)
+        )
+      kind: Rule
+      priority: 1000
+      services:
+        - name: {{ .Release.Name }}
+          port: 80
