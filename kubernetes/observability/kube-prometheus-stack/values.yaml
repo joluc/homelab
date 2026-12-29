@@ -18,6 +18,10 @@ kube-prometheus-stack:
   prometheusOperator:
     admissionWebhooks:
       enabled: false
+    # TLS only serves the admission webhooks (off). Its cert came from a one-off certgen job
+    # (secret kube-prometheus-stack-admission, nothing renews it); chart 96 refuses tls without a cert source.
+    tls:
+      enabled: false
 
   prometheus:
     enabled: true
