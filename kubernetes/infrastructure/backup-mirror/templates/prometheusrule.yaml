@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup-mirror
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: backup-mirror
+      rules:
+        - alert: BackupMirrorFailed
+          expr: kube_job_status_failed{namespace="{{ .Release.Namespace }}"} > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Backup mirror job {{`{{ $labels.job_name }}`}} failed: NAS copy of the k8up backups is behind"
+
+        - alert: BackupMirrorStale
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="{{ .Release.Namespace }}"} > 26 * 3600
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful backup mirror to the NAS for over 26h"

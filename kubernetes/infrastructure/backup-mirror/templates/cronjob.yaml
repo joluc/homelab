@@ -1,0 +1,94 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-mirror
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  timeZone: Europe/Amsterdam
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 21600
+      template:
+        metadata:
+          annotations:
+            checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        spec:
+          restartPolicy: Never
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: rclone
+              image: {{ .Values.image }}
+              command: ["/bin/sh", "-c"]
+              args:
+                # The SFTP password must be obscured for rclone.
+                - |
+                  set -e
+                  export RCLONE_CONFIG_NAS_PASS="$(rclone obscure "$NAS_PASSWORD")"
+                  rclone copy "garage:{{ .Values.garage.bucket }}" "nas:{{ .Values.nas.path }}" \
+                    --transfers 4 --checkers 8 --stats 5m --stats-one-line -v
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: RCLONE_CONFIG
+                  value: /tmp/rclone.conf
+                - name: RCLONE_CONFIG_GARAGE_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_GARAGE_PROVIDER
+                  value: Other
+                - name: RCLONE_CONFIG_GARAGE_ENDPOINT
+                  value: {{ .Values.garage.endpoint | quote }}
+                - name: RCLONE_CONFIG_GARAGE_REGION
+                  value: {{ .Values.garage.region | quote }}
+                - name: RCLONE_CONFIG_GARAGE_FORCE_PATH_STYLE
+                  value: "true"
+                - name: RCLONE_CONFIG_NAS_TYPE
+                  value: sftp
+                - name: RCLONE_CONFIG_NAS_HOST
+                  value: {{ .Values.nas.host | quote }}
+                - name: RCLONE_CONFIG_NAS_USER
+                  value: {{ .Values.nas.user | quote }}
+                # DSM's internal-sftp has no shell: no remote hashes, compare by size and modtime.
+                - name: RCLONE_CONFIG_NAS_SHELL_TYPE
+                  value: none
+                - name: RCLONE_CONFIG_NAS_DISABLE_HASHCHECK
+                  value: "true"
+                - name: RCLONE_CONFIG_NAS_KNOWN_HOSTS_FILE
+                  value: /etc/rclone-ssh/known_hosts
+              envFrom:
+                - secretRef:
+                    name: backup-mirror
+              volumeMounts:
+                - name: tmp
+                  mountPath: /tmp
+                - name: ssh
+                  mountPath: /etc/rclone-ssh
+                  readOnly: true
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+          volumes:
+            - name: tmp
+              emptyDir: {}
+            - name: ssh
+              secret:
+                secretName: backup-mirror
+                items:
+                  - key: known_hosts
+                    path: known_hosts

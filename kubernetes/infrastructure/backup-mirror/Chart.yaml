@@ -1,0 +1,4 @@
+apiVersion: v2
+name: backup-mirror
+version: 1.0.0
+description: Nightly copy of the k8up restic repository from Garage to the Synology NAS (SFTP)

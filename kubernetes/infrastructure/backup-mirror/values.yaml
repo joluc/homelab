@@ -1,0 +1,32 @@
+# Second copy of the k8up backups: Garage (control-01) -> NAS volume1 (RAID5).
+# copy, not sync: restic prunes are not mirrored, so the NAS also keeps older packs.
+schedule: "30 6 * * *"  # after backups (02:00-03:30), checks (04:xx) and prunes (05:00)
+
+image: rclone/rclone:1.76.1
+
+garage:
+  endpoint: http://garage.garage.svc.cluster.local:3900
+  region: garage
+  bucket: k8up-backups
+  accessKeyId: ""  # will be overridden in homelab-secrets (read-only key k8up-mirror)
+  secretAccessKey: ""  # will be overridden in homelab-secrets
+
+nas:
+  host: 192.168.1.102
+  user: k8up-mirror
+  path: k8up-mirror/k8up-backups
+  password: ""  # will be overridden in homelab-secrets
+  knownHosts: "192.168.1.102 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICvnjIq5e0HdZHsgWzVdmEblxS9p6QIsjfMR5AYlvLj9"
+
+# amd64 worker (redditcomp): AES for SFTP is far faster than on the Pis.
+nodeSelector:
+  kubernetes.io/arch: amd64
+  node-role.kubernetes.io/worker: "true"
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
