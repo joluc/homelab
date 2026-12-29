@@ -17,7 +17,9 @@ traefik:
 
   # Service configuration with k3s ServiceLB
   service:
-    type: LoadBalancer
+    # Chart 43+: Service fields go under service.spec.
+    spec:
+      type: LoadBalancer
     labels:
       # servicelb only on LAN nodes; control-01 :80/:443 belong to host Caddy
       svccontroller.k3s.cattle.io/lbpool: lan
