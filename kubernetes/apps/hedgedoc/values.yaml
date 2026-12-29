@@ -25,7 +25,7 @@ nodeSelector:
 env:
   CMD_DB_URL: "" # will be overriden in homelab-secrets
   CMD_DOMAIN: "" # will be overriden in homelab-secrets
-  CMD_PROTOCOL_USESSL: "false"
+  CMD_PROTOCOL_USESSL: "true"  # Caddy terminates TLS; makes redirects and the OAuth callback https
   CMD_URL_ADDPORT: "false"
   # Guest mode for easy sharing with friends
   CMD_ALLOW_ANONYMOUS: "false"  # anonymous note creation let anyone host content on notes.joluc.de
