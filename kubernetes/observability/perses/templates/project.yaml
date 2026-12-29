@@ -19,6 +19,6 @@ data:
       name: {{ $name }}
     spec:
       display:
-        name: {{ index $p 0 }}
-        description: {{ index $p 1 }}
+        name: {{ index $p 0 | quote }}
+        description: {{ index $p 1 | quote }}
 {{- end }}
