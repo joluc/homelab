@@ -19,6 +19,7 @@ Alertmanager (only the broker can reach it; a NetworkPolicy blocks Sigrid):
   {"action": "silence", "matchers": {"alertname": "...", "namespace": "..."}, "hours": 4, "reason": "..."}
      exact-match labels only, alertname required; up to 24h free (Jonathan is notified), 24h-7d needs a code.
   {"action": "unsilence", "id": "..."}   only silences created by Sigrid.
+At most 2 restarts/pod deletions per workload in 6h.
 Never: Secrets, deleting PVCs/namespaces/nodes, RBAC, anything in PROTECTED_NAMESPACES.
 Only the broker's own service account (RBAC) can do these verbs at all.
 """
@@ -186,6 +187,21 @@ def execute(req: dict) -> str:
     raise ValueError("unknown action")
 
 
+def limit_restarts(req: dict) -> None:
+    """At most 2 restarts/pod deletions per workload in 6h: if that didn't fix it, a restart is not the fix."""
+    path = os.path.join(OPS_DIR, "restarts.json")
+    try:
+        hist = {k: [t for t in v if time.time() - t < 6 * 3600] for k, v in json.load(open(path)).items()}
+    except (OSError, ValueError):
+        hist = {}
+    name = req["name"] if req["action"] == "restart" else re.sub(r"(-[a-z0-9]{8,10})?-[a-z0-9]{5}$", "", req["name"])
+    key = f"{req['namespace']}/{name}"
+    if len(hist.get(key, [])) >= 2:
+        raise ValueError(f"{key} was already restarted twice in 6h; find the real fix")
+    hist.setdefault(key, []).append(time.time())
+    json.dump({k: v for k, v in hist.items() if v}, open(path, "w"))
+
+
 def code_hash(code: str) -> str:
     return hmac.new(KEY, code.encode(), hashlib.sha256).hexdigest()
 
@@ -220,6 +236,8 @@ def handle(req: dict) -> str:
         return "rejected: action not allowed"
     check_names(req)
     long_silence = a == "silence" and check_silence(req) > 24
+    if a in ("restart", "delete_pod"):
+        limit_restarts(req)
     if a in FREE and not long_silence:
         out = execute(req)
         return f"done: {out[:300]}"

@@ -37,3 +37,9 @@ ops:
   image: python:3.15-slim
   # Namespaces the broker never touches
   protectedNamespaces: "kube-system,argocd,sigrid"
+
+# Background job. Hermes keeps cron jobs in the PVC, not here; recreate after a PVC loss with:
+#   hermes cron create '*/5 * * * *' --name fix-watch --deliver telegram:<chat id> --skill homelab-admin \
+#     --script sigrid/issues_detail.py --monitor-script sigrid/issues_watch.py --continuity \
+#     --model anthropic/claude-haiku-5.5 --provider openrouter "<prompt, see files/skills/homelab-admin/SKILL.md Fix-watch>"
+# The monitor only changes output when a new issue starts, so the model runs a few times a day, not every 5 min.
