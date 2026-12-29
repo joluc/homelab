@@ -20,6 +20,14 @@ prometheus-blackbox-exporter:
       cpu: 100m
       memory: 64Mi
 
+  # ICMP without NET_RAW: unprivileged ping sockets are allowed for GIDs in this range.
+  # The exporter runs as GID 1000 (chart default), so only that group gets it.
+  # Merged with the chart's podSecurityContext defaults (runAsNonRoot, seccomp).
+  podSecurityContext:
+    sysctls:
+      - name: net.ipv4.ping_group_range
+        value: "1000 1000"
+
   # The chart can create a Probe CR itself, but we define Probes explicitly in
   # templates/probes.yaml for full control over targets and labels.
   serviceMonitor:
@@ -74,3 +82,9 @@ prometheus-blackbox-exporter:
             - send: "QUIT"
           tls_config:
             insecure_skip_verify: true
+      # Plain ping, for the Express-7 Tailscale subnet router (see probes.yaml).
+      icmp:
+        prober: icmp
+        timeout: 5s
+        icmp:
+          preferred_ip_protocol: ip4

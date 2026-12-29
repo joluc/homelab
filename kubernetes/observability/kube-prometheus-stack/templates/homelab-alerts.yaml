@@ -64,6 +64,20 @@ spec:
               {{`{{ $labels.node }}`}} is NotReady. Workloads pinned to this node (local PVs, hostNetwork, node selectors)
               are stranded.
 
+        # A filesystem remounted read-only is the typical last sign of a dying SD card
+        # (pi-02..pi-05 boot and run from SD; SD cards expose no SMART data). The kernel
+        # flips ext4 to ro on I/O errors; everything writing there then fails quietly.
+        - alert: NodeFilesystemReadOnly
+          expr: node_filesystem_readonly{fstype=~"ext[234]|xfs|btrfs|vfat"} == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{`{{ $labels.instance }}`}} {{`{{ $labels.mountpoint }}`}} ({{`{{ $labels.device }}`}}) is read-only: likely a failing SD card or disk"
+            description: |
+              {{`{{ $labels.mountpoint }}`}} on {{`{{ $labels.instance }}`}} was remounted read-only, usually after I/O errors.
+              Check `dmesg` on the node, move stateful workloads off it and replace the card or disk.
+
     # ----------------------------------------------------------------------
     # Observability-stack deadman — if these go silent, the stack itself is
     # broken and you'd otherwise never find out. The Watchdog receiver is
@@ -267,7 +281,7 @@ spec:
       interval: 30s
       rules:
         - alert: EndpointDown
-          expr: probe_success == 0
+          expr: probe_success{service!="express7-subnet-router"} == 0
           for: 3m
           labels:
             severity: warning
@@ -280,7 +294,7 @@ spec:
               docs/incident-2026-11-tailscale-subnet-router.md.
 
         - alert: EndpointManyDown
-          expr: count(probe_success == 0) >= 5
+          expr: count(probe_success{service!="express7-subnet-router"} == 0) >= 5
           for: 2m
           labels:
             severity: critical
@@ -303,6 +317,21 @@ spec:
               Prometheus has received no probe_success from blackbox-exporter for 10m.
               The exporter (on control-01) or its Probe config may be broken —
               endpoint alerting is blind until this is fixed.
+
+        # Express-7 is the Tailscale subnet router for 192.168.1.0/24: when its tunnel wedges,
+        # every LAN worker loses the control plane even though all boxes are healthy.
+        # Probe pings its Tailscale IP from control-01 (blackbox-exporter, probes.yaml).
+        - alert: SubnetRouterUnreachable
+          expr: probe_success{service="express7-subnet-router"} == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Express-7 Tailscale subnet router (100.106.47.19) does not answer ping from control-01"
+            description: |
+              All LAN workers reach the control plane only through Express-7's Tailscale tunnel. Expect
+              every Pi and redditcomp to go NotReady. UniFi console "Connected" is not proof the data plane
+              works. Runbook: docs/incident-2026-11-tailscale-subnet-router.md.
 
         - alert: EndpointCertExpiringSoon
           expr: (last_over_time(probe_ssl_earliest_cert_expiry[10m]) - time()) / 86400 < 14

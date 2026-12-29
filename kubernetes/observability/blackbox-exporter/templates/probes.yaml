@@ -87,3 +87,28 @@ spec:
       labels:
         probed_by: blackbox-exporter
         service: addy-smtp
+---
+# Express-7 Tailscale subnet router: every LAN worker reaches control-01 only through its
+# tunnel (critical SPoF). Pinging its Tailscale IP from control-01 is the liveness test from
+# docs/incident-2026-11-tailscale-subnet-router.md; the console "Connected" status is not.
+# Alerted by SubnetRouterUnreachable (critical), excluded from the generic EndpointDown.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: express7-subnet-router
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 30s
+  module: icmp
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - 100.106.47.19
+      labels:
+        probed_by: blackbox-exporter
+        service: express7-subnet-router
