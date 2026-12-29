@@ -246,3 +246,112 @@ spec:
     retention:
       keepDaily: 7
       keepWeekly: 8
+---
+# n8n backup schedule: workflows live in postgres, but /home/node/.n8n/config holds the
+# encryption key for the stored credentials (0600, uid 1000), so restic runs as root.
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: n8n-backup
+  namespace: n8n
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '0 3 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+    podSecurityContext:
+      runAsUser: 0
+
+  check:
+    schedule: '0 4 * * 0'
+
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7
+---
+# Uptime Kuma backup schedule: the whole data volume, including kuma-snapshot.db, a consistent
+# SQLite copy written at 02:50 by the uptime-kuma db-snapshot CronJob (the live kuma.db may be torn).
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: uptime-kuma-backup
+  namespace: uptime-kuma
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '15 3 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+
+  check:
+    schedule: '20 4 * * 0'
+
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7
+---
+# AdGuard Home backup schedule: AdGuardHome.yaml (filters, clients, rewrites) and work/data
+# (stats, query log); both 0600/0700 root, so restic runs as root.
+apiVersion: k8up.io/v1
+kind: Schedule
+metadata:
+  name: adguard-home-backup
+  namespace: adguard-home
+spec:
+  backend:
+    repoPasswordSecretRef:
+      name: k8up-repo-password
+      key: password
+    s3:
+      endpoint: {{ .Values.s3.endpoint }}
+      bucket: {{ .Values.s3.bucket }}
+      accessKeyIDSecretRef:
+        name: k8up-s3-credentials
+        key: username
+      secretAccessKeySecretRef:
+        name: k8up-s3-credentials
+        key: password
+
+  backup:
+    schedule: '30 3 * * *'
+    failedJobsHistoryLimit: 2
+    successfulJobsHistoryLimit: 2
+    podSecurityContext:
+      runAsUser: 0
+
+  check:
+    schedule: '40 4 * * 0'
+
+  prune:
+    schedule: '0 5 * * *'
+    retention:
+      keepDaily: 7

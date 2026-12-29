@@ -1,0 +1,61 @@
+{{- if .Values.persistence.enabled }}
+# Consistent SQLite snapshot for k8up: kuma.db is live in WAL mode, so a plain file copy can be
+# torn. This writes kuma-snapshot.db (online .backup, checked) into the same volume shortly
+# before the 03:15 k8up file backup. Not a k8up backupcommand on purpose: exec streams from the
+# LAN workers to the API server were seen to truncate silently (2026-12-29), restic from the
+# backup pod is not affected. Restore: stop the app, copy kuma-snapshot.db over kuma.db, drop -wal/-shm.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-db-snapshot
+  labels:
+    app: {{ .Release.Name }}
+spec:
+  schedule: "50 2 * * *"
+  timeZone: Europe/Amsterdam
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: OnFailure
+          # RWO local-path volume: run next to the app pod.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app: {{ .Release.Name }}
+                  topologyKey: kubernetes.io/hostname
+          containers:
+            - name: snapshot
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  cd /app/data
+                  rm -f kuma-snapshot.db.tmp
+                  sqlite3 kuma.db ".backup kuma-snapshot.db.tmp"
+                  test "$(sqlite3 kuma-snapshot.db.tmp 'pragma quick_check;')" = ok
+                  mv kuma-snapshot.db.tmp kuma-snapshot.db
+                  ls -l kuma-snapshot.db
+              volumeMounts:
+                - name: data
+                  mountPath: /app/data
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: {{ .Release.Name }}-data
+{{- end }}
