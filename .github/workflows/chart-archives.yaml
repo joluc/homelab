@@ -1,0 +1,23 @@
+name: Chart Archives
+on:
+  pull_request:
+    paths:
+      - 'kubernetes/**'
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Only charts touched by the PR: main may still carry known mismatches that open PRs fix.
+      - name: Check vendored archives match Chart.yaml
+        run: |
+          pip install --quiet pyyaml
+          dirs=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- kubernetes/ \
+            | cut -d/ -f1-3 | sort -u | while read -r d; do [ -f "$d/Chart.yaml" ] && echo "$d"; done)
+          if [ -z "$dirs" ]; then echo "no charts changed"; exit 0; fi
+          python3 scripts/check-chart-archives.py $dirs
