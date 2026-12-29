@@ -25,6 +25,9 @@ spec:
     schedule: '0 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   # Check backup integrity weekly
   check:
@@ -61,6 +64,9 @@ spec:
     schedule: '0 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 2'
@@ -95,6 +101,9 @@ spec:
     schedule: '0 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 4'
@@ -129,6 +138,9 @@ spec:
     schedule: '0 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 5'
@@ -163,6 +175,9 @@ spec:
     schedule: '0 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 3'
@@ -197,6 +212,9 @@ spec:
     schedule: '30 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '0 4 * * 4'
@@ -310,6 +328,9 @@ spec:
     schedule: '15 3 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '20 4 * * 0'
@@ -381,6 +402,9 @@ spec:
     schedule: '15 2 * * *'
     failedJobsHistoryLimit: 2
     successfulJobsHistoryLimit: 2
+    # restic must read files owned by the app user (e.g. Nextcloud data is 2770 www-data).
+    podSecurityContext:
+      runAsUser: 0
 
   check:
     schedule: '20 4 * * 1'
