@@ -21,7 +21,7 @@
         path: "{{ binary }}"
       register: gatus_binary
 
-    - name: Build Gatus {{ gatus_version }} for linux/amd64
+    - name: Build Gatus for linux/amd64, version {{ gatus_version }}
       ansible.builtin.shell: |
         set -e
         mkdir -p "{{ build_dir }}" "$(dirname "{{ binary }}")"

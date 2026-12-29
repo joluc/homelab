@@ -15,8 +15,8 @@
         line: "{{ item }}"
         insertbefore: BOF
       loop:
-        - "::1\tlocalhost ip6-localhost ip6-loopback"
-        - "127.0.0.1\tlocalhost"
+        - "::1\tlocalhost ip6-localhost ip6-loopback" # noqa: no-tabs
+        - "127.0.0.1\tlocalhost" # noqa: no-tabs
 
     - name: Disable swap
       ansible.builtin.command: swapoff -a
@@ -79,3 +79,70 @@
     - name: Apply sysctl params
       ansible.builtin.command: sysctl --system
       changed_when: true
+
+# DHCP hands out AdGuard (in the cluster) as DNS. Nodes must not depend on it, or a node
+# coming back without AdGuard can't resolve or pull images. Pin them to the Express-7.
+- name: Pin worker DNS
+  hosts: workers
+  become: true
+  vars:
+    node_dns: [192.168.1.1, 1.1.1.1]
+  tasks:
+    - name: Gather service facts
+      ansible.builtin.service_facts:
+
+    - name: Detect NetworkManager
+      ansible.builtin.set_fact:
+        nm_active: "{{ ansible_facts.services['NetworkManager.service'].state | default('') == 'running' }}"
+
+    - name: List active NetworkManager connections
+      ansible.builtin.command: nmcli -t -f NAME,DEVICE,TYPE con show --active
+      register: nm_cons
+      changed_when: false
+      check_mode: false
+      when: nm_active
+
+    - name: Ignore DHCP DNS on NetworkManager connections
+      ansible.builtin.shell: |
+        set -euo pipefail
+        want="yes:{{ node_dns | join(',') }}"
+        have="$(nmcli -g ipv4.ignore-auto-dns,ipv4.dns con show "$CON" | tr '\n' ':' | sed 's/:$//')"
+        [ "$have" = "$want" ] && exit 0
+        nmcli con mod "$CON" ipv4.ignore-auto-dns yes ipv4.dns "{{ node_dns | join(' ') }}"
+        nmcli device reapply "$DEV"
+        echo changed
+      environment:
+        CON: "{{ item.split(':')[0] }}"
+        DEV: "{{ item.split(':')[1] }}"
+      loop: "{{ nm_cons.stdout_lines | default([]) | select('search', ':(802-3-ethernet|802-11-wireless)$') | list }}"
+      args:
+        executable: /bin/bash
+      register: nm_dns
+      changed_when: "'changed' in nm_dns.stdout"
+      when: nm_active
+
+    # Without NetworkManager (redditcomp: netplan + systemd-resolved) use a static file.
+    # This also keeps the host off the systemd-resolved stub (127.0.0.53).
+    - name: Check /etc/resolv.conf
+      ansible.builtin.stat:
+        path: /etc/resolv.conf
+      register: resolv
+      when: not nm_active
+
+    - name: Remove the resolv.conf symlink
+      ansible.builtin.file:
+        path: /etc/resolv.conf
+        state: absent
+      when: not nm_active and resolv.stat.islnk
+
+    - name: Static resolv.conf
+      ansible.builtin.copy:
+        dest: /etc/resolv.conf
+        mode: "0644"
+        content: |
+          # Managed by ansible (01-prepare-nodes.yaml)
+          {% for s in node_dns %}
+          nameserver {{ s }}
+          {% endfor %}
+          search localdomain
+      when: not nm_active
