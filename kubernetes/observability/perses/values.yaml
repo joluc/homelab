@@ -7,14 +7,16 @@ perses:
         secure: true
     frontend:
       important_dashboards:
-        - project: nodes
-          dashboard: homelab-nodes
-        - project: home
-          dashboard: adguard
-        - project: home
-          dashboard: endpoints
-        - project: platform
-          dashboard: traefik
+        - title: Start here
+          dashboards:
+            - project: nodes
+              dashboard: homelab-nodes
+            - project: home
+              dashboard: adguard
+            - project: home
+              dashboard: endpoints
+            - project: platform
+              dashboard: traefik
 
   image:
     registry: docker.io
