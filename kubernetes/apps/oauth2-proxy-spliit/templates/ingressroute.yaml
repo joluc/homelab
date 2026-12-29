@@ -10,12 +10,8 @@ spec:
   entryPoints:
     - web
   routes:
-    - match: >-
-        Host(`{{ .Values.host }}`) && (
-          PathPrefix(`/oauth2/`) ||
-          PathPrefix(`/groups/create`) ||
-          PathRegexp(`^/api/trpc/.*groups\.create`)
-        )
+    # One line: Traefik's rule parser rejects newlines inside the expression.
+    - match: Host(`{{ .Values.host }}`) && (PathPrefix(`/oauth2/`) || PathPrefix(`/groups/create`) || PathRegexp(`^/api/trpc/.*groups\.create`))
       kind: Rule
       priority: 1000
       services:
