@@ -18,7 +18,7 @@ oauth2-proxy:
     insecure-oidc-allow-unverified-email: true
     upstream: http://spliit.spliit.svc:80
 
-  # Routing is done by templates/ingressroute.yaml: only group creation goes through this proxy.
+  # routed by templates/ingressroute.yaml
   ingress:
     enabled: false
 

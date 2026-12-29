@@ -25,11 +25,11 @@ nodeSelector:
 env:
   CMD_DB_URL: "" # will be overriden in homelab-secrets
   CMD_DOMAIN: "" # will be overriden in homelab-secrets
-  CMD_PROTOCOL_USESSL: "true"  # Caddy terminates TLS; makes redirects and the OAuth callback https
+  CMD_PROTOCOL_USESSL: "true"  # TLS ends at Caddy
   CMD_URL_ADDPORT: "false"
   # Guest mode for easy sharing with friends
   CMD_ALLOW_ANONYMOUS: "false"  # anonymous note creation let anyone host content on notes.joluc.de
   CMD_ALLOW_ANONYMOUS_EDITS: "true"
   # Security: Prevent abuse
-  CMD_ALLOW_FREEURL: "true"  # Visiting notes.joluc.de/<name> creates that note (see next line)
-  CMD_REQUIRE_FREEURL_AUTHENTICATION: "true"  # only for logged-in (Pocket ID) users, no squatting by guests
+  CMD_ALLOW_FREEURL: "true"  # notes.joluc.de/<name> creates that note
+  CMD_REQUIRE_FREEURL_AUTHENTICATION: "true"  # logged-in users only

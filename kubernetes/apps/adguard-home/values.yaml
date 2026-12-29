@@ -2,7 +2,7 @@ image:
   repository: adguard/adguardhome
   tag: v1.0.3
 
-# dns.joluc.de is served by oauth2-proxy-adguard (Pocket ID), which proxies to the adguard-home Service.
+# dns.joluc.de is served by oauth2-proxy-adguard
 ingress:
   enabled: false
   host: "" # will be overriden in homelab-secrets
