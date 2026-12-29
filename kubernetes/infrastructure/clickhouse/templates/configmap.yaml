@@ -19,3 +19,13 @@ data:
     </clickhouse>
   init-db.sql: |
     CREATE DATABASE IF NOT EXISTS plausible_events_db;
+  # The system log tables had no TTL and grew to ~25G on control-01. ClickHouse renames a log
+  # table to <name>_N when its definition changes (upgrades, this TTL) and never cleans those up.
+  system-logs.xml: |
+    <clickhouse>
+      <system_tables>
+        <ttl>event_date + INTERVAL {{ .Values.systemLogs.ttlDays }} DAY DELETE</ttl>
+      </system_tables>
+      <!-- Query profiler stack samples: the largest table and nothing here reads it -->
+      <trace_log remove="1"/>
+    </clickhouse>

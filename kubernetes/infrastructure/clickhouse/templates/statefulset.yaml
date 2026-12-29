@@ -13,6 +13,9 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+      annotations:
+        # subPath mounts never see ConfigMap updates: restart on change
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
     spec:
       containers:
         - name: clickhouse
@@ -31,6 +34,9 @@ spec:
             - name: config
               mountPath: /docker-entrypoint-initdb.d/init-db.sql
               subPath: init-db.sql
+            - name: config
+              mountPath: /etc/clickhouse-server/config.d/system-logs.xml
+              subPath: system-logs.xml
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:

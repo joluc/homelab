@@ -19,6 +19,10 @@ resources:
     memory: 2Gi
     cpu: 1000m
 
+# TTL for all system.*_log tables
+systemLogs:
+  ttlDays: 7
+
 service:
   httpPort: 8123
   tcpPort: 9000
