@@ -1,5 +1,6 @@
+# Jaeger v2 all-in-one, in-memory storage. Nothing exports traces to it yet (otelcollector
+# traces go to debug only) and there is no ingress; reach the UI via port-forward if needed.
 jaeger:
-  # Chart 4.x (Jaeger v2 all-in-one) reads resources here.
   jaeger:
     resources:
       requests:
@@ -8,51 +9,3 @@ jaeger:
       limits:
         cpu: 500m
         memory: 512Mi
-
-  # Use Cassandra as storage backend (default for this chart)
-  storage:
-    type: cassandra
-
-  # Jaeger Query (UI)
-  query:
-    enabled: true
-
-    ingress:
-      enabled: true
-      ingressClassName: traefik
-      annotations:
-        traefik.ingress.kubernetes.io/router.entrypoints: web
-      hosts:
-        - "" # will be overriden in homelab-secrets
-
-    resources:
-      requests:
-        cpu: 100m
-        memory: 256Mi
-      limits:
-        cpu: 500m
-        memory: 512Mi
-
-  # Jaeger Collector
-  collector:
-    enabled: true
-
-    resources:
-      requests:
-        cpu: 200m
-        memory: 512Mi
-      limits:
-        cpu: 1000m
-        memory: 1Gi
-
-  # Jaeger Agent (DaemonSet on all nodes)
-  agent:
-    enabled: true
-
-    resources:
-      requests:
-        cpu: 50m
-        memory: 64Mi
-      limits:
-        cpu: 200m
-        memory: 128Mi

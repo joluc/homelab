@@ -1,15 +1,4 @@
 pyroscope:
-  # Run on VPS (edge-compute node)
-  nodeSelector:
-    node_role: edge-compute
-
-  # Persistence for profiles
-  persistence:
-    enabled: true
-    storageClassName: local-path
-    size: 20Gi
-
-  # Ingress configuration
   ingress:
     enabled: true
     ingressClassName: traefik
@@ -19,8 +8,15 @@ pyroscope:
     hosts:
       - "" # will be overriden in homelab-secrets
 
-  # Chart 2.x reads component settings under pyroscope.pyroscope.
+  # Component settings live under pyroscope.pyroscope.
   pyroscope:
+    # SSD node: profiles are written continuously, keep them off the SD-card Pis.
+    nodeSelector:
+      kubernetes.io/hostname: redditcomp
+    persistence:
+      enabled: true
+      storageClassName: local-path
+      size: 20Gi
     resources:
       requests:
         cpu: 50m
