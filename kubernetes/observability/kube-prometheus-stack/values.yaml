@@ -9,6 +9,18 @@ kube-prometheus-stack:
       kubeSchedulerAlerting: false
       kubeSchedulerRecording: false
       kubeProxy: false
+      etcd: false
+
+  # K3s runs controller-manager, scheduler, proxy and its datastore inside the k3s process:
+  # these ServiceMonitors (and their kube-system Services) never find a target.
+  kubeControllerManager:
+    enabled: false
+  kubeScheduler:
+    enabled: false
+  kubeProxy:
+    enabled: false
+  kubeEtcd:
+    enabled: false
 
   # Enable CRD installation
   crds:

@@ -33,6 +33,8 @@ postgresql:
       limits:
         memory: 1Gi
 
-  # Disable internal metrics for now to save resources, or enable if needed
+  # postgres_exporter sidecar (:9187)
   metrics:
     enabled: true
+    serviceMonitor:
+      enabled: true
