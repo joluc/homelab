@@ -98,6 +98,9 @@ cluster:
 
     dashboards:
       replicas: 1
+      # Chart default secret: null fails CRD validation, which blocked every ArgoCD diff.
+      tls:
+        secret: {}
       version: 3.7.0
       pluginsList:
         - https://github.com/joluc/opensearch-link/releases/download/v3.7.0.0/opensearch-link-3.7.0.0.zip
