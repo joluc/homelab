@@ -16,7 +16,11 @@ nas:
   user: k8up-mirror
   path: k8up-mirror/k8up-backups
   password: ""  # will be overridden in homelab-secrets
-  knownHosts: "192.168.1.102 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICvnjIq5e0HdZHsgWzVdmEblxS9p6QIsjfMR5AYlvLj9"
+  # Host keys read over an authenticated SSH session (2026-12-29). Go ssh needs every offered key type.
+  knownHosts: |
+    192.168.1.102 ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBDQAeNV9ct3R2SDV7LUv37UEHqFnNlZ3x5HVpb0ffqOcXi13LmYPAnNRpfBJKy0QwLE2KFsLFB7y3i+UAiIVbsM=
+    192.168.1.102 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICvnjIq5e0HdZHsgWzVdmEblxS9p6QIsjfMR5AYlvLj9
+    192.168.1.102 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC7B3qA0dxT1WrLZJIk3E3PoWpV5RLQjPKP5ciH/Te5vP4ly7SawQmd+NOZw46oVoCLb++M5oTPQmLJ8xLqttzOyVndFCql8ZYXEMH8qg3CKj6epaDKVPaFNk/32UIX+bCQonSQt7MVh5D9uY8SxKjjhq0Strm/iZulP2/2myxP4h0A69/CXbwm7MgUiOGsPGYKnZdafL5nZuiFrO60Uqi1MsYJpEyAIEy1PoFFEiYMEyHYBirycarg33NAZXuw0yn+NeK8mNsFBMtISzalFiE6T/aCe4ufBSprQZZCKq0uPJVg9ms7Y5MwG7VdygsNNsMqA8EbkB/YgSfSOts8wvD5
 
 # amd64 worker (redditcomp): AES for SFTP is far faster than on the Pis.
 nodeSelector:
