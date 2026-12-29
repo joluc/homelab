@@ -1,0 +1,23 @@
+# UniFi metrics from the Express-7 (WAN, latency, speed tests, gateway health).
+
+image:
+  repository: ghcr.io/unpoller/unpoller
+  tag: v5.14.2
+
+unifi:
+  url: https://192.168.1.1
+  # Local API key or View Only user; apiKey wins.
+  apiKey: ""  # will be overridden in homelab-secrets
+  user: unifipoller
+  password: ""  # will be overridden in homelab-secrets
+
+nodeSelector:
+  kubernetes.io/hostname: control-01
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 200m
+    memory: 128Mi

@@ -1,0 +1,68 @@
+# Adapted from unpoller's alerts/prometheus/unifi-alerts.yaml. Full line outages: SubnetRouterUnreachable.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: unpoller
+  labels:
+    app.kubernetes.io/name: unpoller
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: unifi
+      rules:
+        - alert: UnpollerDown
+          expr: up{namespace="{{ .Release.Namespace }}"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "unpoller is not scraped: no UniFi/Express-7 metrics"
+
+        # Arrives after the drop, once the tunnel is back.
+        - alert: InternetDrops
+          expr: increase(unpoller_site_internet_drops_total[1h]) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Home internet dropped {{`{{ $value | printf \"%.0f\" }}`}} times in the last hour (site {{`{{ $labels.site_name }}`}})"
+
+        - alert: InternetLowUptime
+          expr: unpoller_wan_uptime_percentage < 95
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "WAN {{`{{ $labels.wan_name }}`}} uptime at {{`{{ $value | printf \"%.1f\" }}`}}%: unstable line, check ISP or cabling"
+
+        - alert: InternetHighLatency
+          expr: unpoller_site_latency_seconds{subsystem="www"} > 0.2
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Internet latency from the Express-7 at {{`{{ $value | humanizeDuration }}`}} for 15m"
+
+        - alert: UnifiDeviceHighCPU
+          expr: unpoller_device_cpu_utilization_ratio > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "UniFi {{`{{ $labels.name }}`}} CPU above 90% for 15m"
+
+        - alert: UnifiDeviceHighMemory
+          expr: unpoller_device_memory_utilization_ratio > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "UniFi {{`{{ $labels.name }}`}} memory above 90% for 15m"
+
+        - alert: UnifiDeviceUpgradeAvailable
+          expr: unpoller_device_upgradable == 1
+          for: 7d
+          labels:
+            severity: warning
+          annotations:
+            summary: "Firmware update for UniFi {{`{{ $labels.name }}`}} has been waiting 7 days"

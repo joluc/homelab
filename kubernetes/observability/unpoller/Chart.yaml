@@ -1,0 +1,5 @@
+apiVersion: v2
+name: unpoller
+version: 1.0.0
+description: UnPoller - UniFi metrics (Express-7 gateway, WAN stability, latency, speed tests) for Prometheus
+appVersion: "v5.14.2"
