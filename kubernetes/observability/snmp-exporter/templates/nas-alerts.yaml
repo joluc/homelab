@@ -1,0 +1,134 @@
+# Synology NAS alerts. Status codes from the Synology DiskStation MIB Guide (DSM 7.2):
+#   raidStatus        1 Normal, 2-10 processing (repair, sync, parity check, ...), 11 Degrade,
+#                     12 Crashed, 13 DataScrubbing (scheduled scrubs show up as 13 for hours)
+#   diskStatus        1 Normal, 2 Initialized, 3 Not initialized, 4 System partition failed, 5 Crashed
+#   diskHealthStatus  1 Normal, 2 Warning, 3 Critical, 4 Failing
+#   system/power/fan/thermal status  1 Normal, 2 Failed
+#   upgradeAvailable  1 Available
+# Goal: survive one disk failure, so the first failure must be noticed before a second one.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nas
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: nas
+      rules:
+        # No SNMP data: NAS down, SNMP off, exporter down, or the Express-7 subnet route is broken.
+        - alert: NasUnreachable
+          expr: absent_over_time(systemStatus{target="nas"}[15m])
+          labels:
+            severity: critical
+          annotations:
+            summary: "No SNMP data from the NAS for 15m: NAS down, SNMP disabled, exporter down or the Tailscale subnet route (Express-7) is broken"
+
+        - alert: NasRaidDegraded
+          expr: raidStatus{target="nas"} == 11 or raidStatus{target="nas"} == 12
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS {{`{{ $labels.raidName }}`}} is {{`{{ if eq $value 12.0 }}`}}CRASHED (read-only){{`{{ else }}`}}DEGRADED: a disk has failed, the next failure loses data{{`{{ end }}`}}"
+
+        # Scrubs, parity checks and rebuilds are normal, but should not run for days.
+        - alert: NasRaidBusyLong
+          expr: raidStatus{target="nas"} != 1 and raidStatus{target="nas"} != 11 and raidStatus{target="nas"} != 12
+          for: 3d
+          labels:
+            severity: warning
+          annotations:
+            summary: "NAS {{`{{ $labels.raidName }}`}} has been in RAID status {{`{{ $value }}`}} (not Normal) for 3 days"
+
+        - alert: NasDiskFailed
+          expr: diskStatus{target="nas"} >= 4
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}}: {{`{{ if eq $value 5.0 }}`}}drive has failed{{`{{ else }}`}}system partition damaged{{`{{ end }}`}}"
+
+        - alert: NasDiskUnhealthy
+          expr: diskHealthStatus{target="nas"} >= 3
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}} health is {{`{{ if eq $value 4.0 }}`}}Failing{{`{{ else }}`}}Critical{{`{{ end }}`}}: replace the drive"
+
+        - alert: NasDiskWarning
+          expr: diskHealthStatus{target="nas"} == 2
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}} reports a health warning: check Storage Manager > HDD/SSD"
+
+        - alert: NasDiskBadSectors
+          expr: (diskBadSector{target="nas"} - diskBadSector{target="nas"} offset 1d) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}} gained {{`{{ $value }}`}} bad sectors in 24h"
+
+        # IronWolf/WD Red are rated to 65-70 C; sustained > 55 C means airflow or fan trouble.
+        # The NVMe cache runs warmer than the HDDs: tune per diskID once real data is in.
+        - alert: NasDiskHot
+          expr: diskTemperature{target="nas"} > 55
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}} at {{`{{ $value }}`}} C for 30m"
+
+        - alert: NasSystemPartitionFailed
+          expr: systemStatus{target="nas"} == 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS system partition has failed"
+
+        - alert: NasPowerFailed
+          expr: powerStatus{target="nas"} == 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS power supply reports a failure"
+
+        - alert: NasFanFailed
+          expr: systemFanStatus{target="nas"} == 2 or cpuFanStatus{target="nas"} == 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS fan failure: disks will overheat"
+
+        - alert: NasThermalFailed
+          expr: thermalStatus{target="nas"} == 2
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS thermal status abnormal"
+
+        - alert: NasVolumeFull
+          expr: raidFreeSize{target="nas"} / raidTotalSize{target="nas"} < 0.10
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "NAS {{`{{ $labels.raidName }}`}} has less than 10% free ({{`{{ $value | humanizePercentage }}`}})"
+
+        # DSM 7.1 ran unpatched for a long time: nag when an update waits for a week.
+        - alert: NasUpdateAvailable
+          expr: upgradeAvailable{target="nas"} == 1
+          for: 7d
+          labels:
+            severity: warning
+          annotations:
+            summary: "A DSM update has been waiting for 7 days: install it (Control Panel > Update & Restore)"

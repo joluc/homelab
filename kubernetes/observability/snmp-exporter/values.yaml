@@ -1,0 +1,53 @@
+# SNMP Exporter: scrapes the Synology DS918+ (192.168.1.102) over SNMPv3 with the stock
+# `synology` module and feeds Prometheus -> Alertmanager -> Telegram (templates/nas-alerts.yaml).
+#
+# Pinned to control-01 like the blackbox exporter, so NAS monitoring survives a Pi worker
+# outage. SNMP goes control-01 -> Tailscale subnet route (Express-7) -> NAS; if that path is
+# down, NasUnreachable fires, which is the right signal either way.
+
+# SNMPv3 user from DSM (Control Panel > Terminal & SNMP > SNMP: SHA + AES).
+# Rendered into Secret snmp-exporter-auth by templates/auth-secret.yaml.
+nas:
+  username: prometheus
+  authPassword: ""  # will be overridden in homelab-secrets
+  privPassword: ""  # will be overridden in homelab-secrets
+
+prometheus-snmp-exporter:
+  nodeSelector:
+    kubernetes.io/hostname: control-01
+
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 200m
+      memory: 64Mi
+
+  # Not `config:`, which would replace the image's snmp.yml and drop the stock synology module.
+  # Load the stock file plus a second file holding only the v3 auth (--config.file repeats).
+  extraArgs:
+    - --config.file=/etc/snmp_exporter/snmp.yml
+    - --config.file=/etc/snmp-auth/auth.yml
+  extraSecretMounts:
+    - name: snmp-auth
+      mountPath: /etc/snmp-auth
+      secretName: snmp-exporter-auth
+      readOnly: true
+      defaultMode: 0440
+
+  # One ServiceMonitor per entry in params; every metric gets target="nas".
+  serviceMonitor:
+    enabled: true
+    interval: 60s
+    # The synology walk includes SMART attributes for every disk: give it room.
+    scrapeTimeout: 45s
+    module:
+      - synology
+    auth:
+      - nas_v3
+    selector:
+      release: kube-prometheus-stack
+    params:
+      - name: nas
+        target: 192.168.1.102

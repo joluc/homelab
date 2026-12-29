@@ -1,0 +1,9 @@
+apiVersion: v2
+name: snmp-exporter
+version: 1.0.0
+description: Prometheus SNMP Exporter for the Synology NAS (RAID, disk health, system status)
+
+dependencies:
+  - name: prometheus-snmp-exporter
+    version: 9.22.1
+    repository: https://prometheus-community.github.io/helm-charts
