@@ -34,6 +34,14 @@ argo-cd:
       # Create accounts if needed, e.g.
       # accounts.alice: apiKey, login
       timeout.reconciliation: "180s"
+      # specter adds dashboard/log links to every alert rule; without this every PrometheusRule
+      # stays OutOfSync and selfHeal re-applies it in a loop.
+      resource.customizations.ignoreDifferences.monitoring.coreos.com_PrometheusRule: |
+        jqPathExpressions:
+          - '.metadata.annotations["specter.joluc.de/config-used"]'
+          - '.metadata.annotations["specter.joluc.de/last-reconciled"]'
+          - '.spec.groups[]?.rules[]?.annotations["specter.joluc.de/dashboard"]'
+          - '.spec.groups[]?.rules[]?.annotations["specter.joluc.de/logs"]'
 
   # High Availability (optional, keep default single replica for homelab to save resources)
   controller:
