@@ -9,6 +9,7 @@ spec:
   # hostNetwork: old and new pod can't both bind :53
   strategy:
     type: Recreate
+    rollingUpdate: null  # clears the live default, invalid with Recreate
   selector:
     matchLabels:
       app: {{ .Release.Name }}
