@@ -112,3 +112,46 @@ spec:
       labels:
         probed_by: blackbox-exporter
         service: express7-subnet-router
+---
+# AdGuard on pi-01's LAN IP, the DNS server the Express-7 DHCP hands out.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: adguard-dns
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  module: dns_resolve
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - 192.168.1.192:53
+      labels:
+        probed_by: blackbox-exporter
+        service: adguard-dns
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: adguard-blocking
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 120s
+  module: dns_blocking
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - 192.168.1.192:53
+      labels:
+        probed_by: blackbox-exporter
+        service: adguard-blocking

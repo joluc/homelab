@@ -8,30 +8,4 @@ spec:
   ports:
     - name: http
       port: 80
-      targetPort: 80
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: {{ .Release.Name }}-dns
-  labels:
-    # LAN nodes only: on control-01 servicelb exposed port 53 on the public IP (open resolver).
-    svccontroller.k3s.cattle.io/lbpool: lan
-  annotations:
-    homelab.joluc.de/lbpool: lan  # servicelb only redeploys on annotation changes
-spec:
-  type: LoadBalancer
-  # No NodePorts: kube-proxy opens them on every node, including control-01's public IP (open resolver).
-  # servicelb's hostPort pods forward to the ClusterIP and don't need them.
-  allocateLoadBalancerNodePorts: false
-  selector:
-    app: {{ .Release.Name }}
-  ports:
-    - name: dns-tcp
-      port: 53
-      targetPort: 53
-      protocol: TCP
-    - name: dns-udp
-      port: 53
-      targetPort: 53
-      protocol: UDP
+      targetPort: 3000

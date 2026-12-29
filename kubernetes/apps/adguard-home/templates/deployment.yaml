@@ -6,6 +6,9 @@ metadata:
     app: {{ .Release.Name }}
 spec:
   replicas: 1
+  # hostNetwork: old and new pod can't both bind :53
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: {{ .Release.Name }}
@@ -14,6 +17,9 @@ spec:
       labels:
         app: {{ .Release.Name }}
     spec:
+      # On the host so AdGuard sees real client IPs (servicelb masquerades them)
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
       {{- with .Values.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -21,6 +27,8 @@ spec:
       containers:
         - name: {{ .Release.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          # web UI off :80, which servicelb's Traefik hostPort grabs on every LAN node
+          args: ["--no-check-update", "-c", "/opt/adguardhome/conf/AdGuardHome.yaml", "-w", "/opt/adguardhome/work", "--web-addr", "0.0.0.0:3000"]
           ports:
             - name: http
               containerPort: 3000

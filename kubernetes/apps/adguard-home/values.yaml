@@ -25,5 +25,18 @@ resources:
     cpu: 200m
     memory: 256Mi
 
+# DNS is served on this node's LAN IP (192.168.1.192), handed out by the Express-7 DHCP
 nodeSelector:
   kubernetes.io/hostname: pi-01
+
+exporter:
+  image: ghcr.io/henrywhitaker3/adguard-exporter:v1.2.3
+  username: exporter
+  password: "" # will be overridden in homelab-secrets
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi

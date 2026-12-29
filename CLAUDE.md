@@ -22,7 +22,7 @@ Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 | pi-05 | Raspberry Pi 3 Model B Plus Rev 1.3 | aarch64 | 1 GB | 59 GB SD | — | 192.168.1.209 |
 | redditcomp | bluechip BUSINESSline laptop, i5-6200U (2C/4T) | amd64 | 8 GB | 256 GB SSD | — | 192.168.1.39 |
 
-**Notes**: pi-05 is down and out of the cluster for now (node removed), it will come back. Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. The Pis run Debian 13 (trixie) aarch64. redditcomp runs Ubuntu 24.04 amd64 on Ethernet (Wi-Fi 192.168.1.188 as fallback); it is the only amd64 worker, lid close is ignored, UFW is active with k3s rules from `04-install-k3s.yaml`, and `/etc/resolv.conf` bypasses the systemd-resolved stub because servicelb's hostPort 53 (adguard-home-dns) hijacks 127.0.0.53.
+**Notes**: pi-05 is down and out of the cluster for now (node removed), it will come back. Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. The Pis run Debian 13 (trixie) aarch64. redditcomp runs Ubuntu 24.04 amd64 on Ethernet (Wi-Fi 192.168.1.188 as fallback); it is the only amd64 worker, lid close is ignored, UFW is active with k3s rules from `04-install-k3s.yaml`. Worker DNS is pinned to the Express-7 and 1.1.1.1 by `01-prepare-nodes.yaml` (NetworkManager on the Pis, a static `/etc/resolv.conf` on redditcomp) so nodes never depend on AdGuard.
 
 ## Architecture Patterns
 
@@ -207,7 +207,7 @@ kubectl get pods -A | grep service-name
 - DNS: one Cloudflare wildcard `*.joluc.de` → `159.195.63.121` (DNS only). `minecraft.joluc.de` has its own record (Java on 25565, not via Caddy).
 - ServiceLB node pools: all nodes carry `svccontroller.k3s.cattle.io/enablelb=true`, the LAN workers also `lbpool=lan`. The Traefik Service has `lbpool: lan`, so its svclb (hostPort 80/443) stays off control-01 and Caddy owns those ports.
 - **Rule:** any new `LoadBalancer` Service on port 80 or 443 must carry the label `svccontroller.k3s.cattle.io/lbpool: lan`. Without it, servicelb also puts it on control-01 and its hostPort DNAT silently steals Caddy's traffic.
-- **Never remove the `enablelb` labels.** servicelb ignores nodes without the label, so its DaemonSets keep the `enablelb=true` selector and every svclb pod (AdGuard DNS, Traefik, Minecraft) disappears. If they must go: remove all, then restart k3s on control-01.
+- **Never remove the `enablelb` labels.** servicelb ignores nodes without the label, so its DaemonSets keep the `enablelb=true` selector and every svclb pod (Traefik, Minecraft) disappears. If they must go: remove all, then restart k3s on control-01.
 - servicelb only redeploys a DaemonSet when the Service's annotations change, not its labels. When changing a pool label, also change an annotation.
 - **In-cluster DNS override (live only, not in git):** ConfigMap `kube-system/coredns-custom`, key `joluc.server`, pins `auth.joluc.de` → `100.97.29.99` (control-01's Tailscale IP, Caddy listens there too) so in-cluster OIDC clients (oauth2-proxies, Grafana, ArgoCD) reach Pocket ID internally. It used to point at the IONOS gateway; forgetting it caused a 5-minute in-cluster auth outage on 2026-12-25. Update it if the edge moves again.
 - History and verification: `docs/plans/caddy-to-control-01.md` (IONOS gateway retired 2026-12-25).
@@ -226,8 +226,8 @@ kubectl get pods -A | grep service-name
 - Required so VXLAN tunnels route through Tailscale instead of public internet
 
 ### AdGuard is the LAN DNS (critical SPoF)
-- Since 2026-12-29 the Express-7 DHCP hands out `192.168.1.192` (pi-01) and `192.168.1.47` (pi-03) as DNS. Both are servicelb hostPorts in front of the single AdGuard pod on pi-01, so if that pod, pi-01 or servicelb breaks, the whole house loses DNS. Quick rollback: set DNS back to Auto in the Express-7 network settings.
-- AdGuard sees svclb pod IPs, not real clients (same masquerade issue as SMTP below); per-client stats would need `hostNetwork`.
+- The Express-7 DHCP hands out `192.168.1.192` (pi-01) as the only DNS. AdGuard runs there with `hostNetwork` (real client IPs, no servicelb), web UI on host port 3000 because servicelb's Traefik hostPort owns :80 on LAN nodes. If the pod or pi-01 is down, the house has no DNS. Quick rollback: set DNS back to Auto in the Express-7 network settings.
+- Monitoring: adguard-exporter (own AdGuard user `exporter`, live in AdGuardHome.yaml, password in homelab-secrets), Grafana dashboard, alerts `AdGuardNotRunning`/`AdGuardProtectionDisabled`, blackbox probes `adguard-dns` (resolves) and `adguard-blocking` (doubleclick.net → 0.0.0.0).
 - Work Macs with Cisco Umbrella bypass it, so test blocking from another device.
 
 ### Tailscale Topology (critical SPoF)
