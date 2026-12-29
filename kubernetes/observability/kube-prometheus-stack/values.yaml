@@ -76,6 +76,9 @@ kube-prometheus-stack:
 
   grafana:
     enabled: true
+    # Grafana chart 11+ renders a Helm test pod by default; no use under Argo CD.
+    testFramework:
+      enabled: false
 
     # Ingress configuration
     ingress:
