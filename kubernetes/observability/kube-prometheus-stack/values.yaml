@@ -178,6 +178,10 @@ kube-prometheus-stack:
         memory: 48Mi
       limits:
         memory: 128Mi
+    # Next to the API server: v2.20 (client-go streaming lists) failed /livez on pi-02 over the
+    # Tailscale path, and node/pod state alerts must keep working when the workers are gone.
+    nodeSelector:
+      kubernetes.io/hostname: control-01
 
 thanosObjstore:
   bucket: thanos
