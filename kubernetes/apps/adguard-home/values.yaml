@@ -22,7 +22,8 @@ resources:
     cpu: 50m
     memory: 128Mi
   limits:
-    cpu: 200m
+    # 200m throttled ~75% of periods after the switch to hostNetwork (per-client rdns/whois); DNS is latency-sensitive
+    cpu: 500m
     memory: 256Mi
 
 # DNS is served on this node's LAN IP (192.168.1.192), handed out by the Express-7 DHCP
