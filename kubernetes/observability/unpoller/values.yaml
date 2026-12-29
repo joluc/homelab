@@ -12,7 +12,7 @@ unifi:
   password: ""  # will be overridden in homelab-secrets
 
 nodeSelector:
-  kubernetes.io/hostname: control-01
+  node-role.kubernetes.io/worker: "true"
 
 resources:
   requests:

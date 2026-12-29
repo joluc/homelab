@@ -1,4 +1,14 @@
 jaeger:
+  # Chart 4.x (Jaeger v2 all-in-one) reads resources here.
+  jaeger:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
   # Use Cassandra as storage backend (default for this chart)
   storage:
     type: cassandra

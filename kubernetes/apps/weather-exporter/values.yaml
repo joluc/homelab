@@ -39,13 +39,13 @@ weather-exporter:
       cpu: 100m
       memory: 64Mi
 
+  # Stateless and multi-arch: any worker, keep it off control-01.
   affinity:
     nodeAffinity:
-      preferredDuringSchedulingIgnoredDuringExecution:
-        - weight: 100
-          preference:
-            matchExpressions:
-              - key: kubernetes.io/arch
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: node-role.kubernetes.io/worker
                 operator: In
                 values:
-                  - arm64
+                  - "true"

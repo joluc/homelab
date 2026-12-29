@@ -1,20 +1,15 @@
-# SNMP Exporter: scrapes the Synology DS918+ (192.168.1.102) over SNMPv3 with the stock
-# `synology` module and feeds Prometheus -> Alertmanager -> Telegram (templates/nas-alerts.yaml).
-#
-# Pinned to control-01 like the blackbox exporter, so NAS monitoring survives a Pi worker
-# outage. SNMP goes control-01 -> Tailscale subnet route (Express-7) -> NAS; if that path is
-# down, NasUnreachable fires, which is the right signal either way.
+# Synology NAS over SNMPv3 (stock `synology` module); alerts in templates/nas-alerts.yaml.
 
-# SNMPv3 user from DSM (Control Panel > Terminal & SNMP > SNMP: SHA + AES).
-# Rendered into Secret snmp-exporter-auth by templates/auth-secret.yaml.
+# SNMPv3 user from DSM (SHA + AES).
 nas:
   username: prometheus
   authPassword: ""  # will be overridden in homelab-secrets
   privPassword: ""  # will be overridden in homelab-secrets
 
 prometheus-snmp-exporter:
+  # Stateless: any LAN worker (same tunnel dependency as on control-01).
   nodeSelector:
-    kubernetes.io/hostname: control-01
+    node-role.kubernetes.io/worker: "true"
 
   resources:
     requests:

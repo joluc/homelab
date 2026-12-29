@@ -24,5 +24,7 @@ icebreaker-exporter:
       cpu: 50m
       memory: 64Mi
 
+  # amd64-only image: the only amd64 worker is redditcomp.
   nodeSelector:
     kubernetes.io/arch: amd64
+    node-role.kubernetes.io/worker: "true"

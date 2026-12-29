@@ -19,14 +19,15 @@ pyroscope:
     hosts:
       - "" # will be overriden in homelab-secrets
 
-  # Resource limits
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      cpu: 500m
-      memory: 512Mi
+  # Chart 2.x reads component settings under pyroscope.pyroscope.
+  pyroscope:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 192Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
 
 basicAuth:
   users: ""  # will be overridden in homelab-secrets (htpasswd)

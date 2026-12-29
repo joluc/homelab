@@ -169,6 +169,12 @@ kube-prometheus-stack:
   kube-state-metrics:
     metricLabelsAllowlist:
       - jobs=[k8up.io/type]
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        memory: 128Mi
 
 thanosObjstore:
   bucket: thanos
