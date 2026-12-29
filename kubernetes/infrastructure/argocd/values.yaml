@@ -64,13 +64,17 @@ argo-cd:
       enabled: true
       serviceMonitor:
         enabled: true
+    # Big charts (kube-prometheus-stack ~900 KB) throttled it at 500m on a Pi and the 1s liveness
+    # timeout restarted it (2026-12-29).
     resources:
       limits:
-        cpu: 500m
+        cpu: "1"
         memory: 512Mi
       requests:
         cpu: 100m
         memory: 256Mi
+    livenessProbe:
+      timeoutSeconds: 5
 
   applicationSet:
     metrics:
