@@ -31,5 +31,5 @@ env:
   CMD_ALLOW_ANONYMOUS: "false"  # anonymous note creation let anyone host content on notes.joluc.de
   CMD_ALLOW_ANONYMOUS_EDITS: "true"
   # Security: Prevent abuse
-  CMD_ALLOW_FREEURL: "false"  # Only random URLs, prevents name squatting
-  CMD_REQUIRE_FREEURL_AUTHENTICATION: "true"  # Custom URLs need auth
+  CMD_ALLOW_FREEURL: "true"  # Visiting notes.joluc.de/<name> creates that note (see next line)
+  CMD_REQUIRE_FREEURL_AUTHENTICATION: "true"  # only for logged-in (Pocket ID) users, no squatting by guests
