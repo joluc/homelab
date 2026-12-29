@@ -1,0 +1,62 @@
+# Metrics-only listener on 9101 (see values.yaml). Not on the ingress: ClusterIP only.
+apiVersion: v1
+kind: Service
+metadata:
+  name: openbao-metrics
+  labels:
+    app.kubernetes.io/name: openbao-metrics
+    app.kubernetes.io/instance: {{ .Release.Name }}
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: openbao
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    component: server
+  ports:
+    - name: metrics
+      port: 9101
+      targetPort: 9101
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: openbao
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: openbao-metrics
+      app.kubernetes.io/instance: {{ .Release.Name }}
+  endpoints:
+    - port: metrics
+      interval: 60s
+      path: /v1/sys/metrics
+      params:
+        format:
+          - prometheus
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: openbao
+spec:
+  groups:
+    - name: openbao
+      rules:
+        # Shamir seal: after any restart or reschedule the pod stays sealed until 3 keys are entered.
+        # max(): a stale cluster="" series with value 0 lingers for prometheus_retention_time after unseal.
+        - alert: OpenBaoSealed
+          expr: max(vault_core_unsealed{namespace="openbao"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "OpenBao is sealed"
+            description: "The pod restarted and needs a manual unseal: `kubectl exec -n openbao -it openbao-0 -- bao operator unseal` (3 of 5 keys)."
+        - alert: OpenBaoMetricsAbsent
+          expr: absent(up{namespace="openbao", service="openbao-metrics"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "OpenBao metrics are not being scraped"
+            description: "openbao-0 is down, or its metrics listener on 9101 is not answering. Check `bao status` in the pod."

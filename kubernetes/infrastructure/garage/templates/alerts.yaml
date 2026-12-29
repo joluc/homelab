@@ -1,0 +1,40 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: garage
+spec:
+  groups:
+    - name: garage
+      rules:
+        - alert: GarageMetricsAbsent
+          expr: absent(up{namespace="garage", service="garage-metrics"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "No Garage node is being scraped"
+            description: "Every garage pod is down or its metrics endpoint (admin port 3903) stopped answering."
+        - alert: GarageUnavailable
+          expr: max(cluster_available{namespace="garage"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Garage has lost quorum, S3 reads and writes fail"
+            description: "Backups (k8up) and anything else on S3 are failing. Check `garage status` in a garage pod."
+        - alert: GarageUnhealthy
+          expr: min(cluster_healthy{namespace="garage"}) == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Garage is degraded: a node or partition is not fully OK"
+            description: "Check `garage status` in a garage pod for disconnected nodes."
+        - alert: GarageResyncErrors
+          expr: max(block_resync_errored_blocks{namespace="garage"}) > 0
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Garage has blocks that keep failing to resync"
+            description: "{{`{{ $value }}`}} errored blocks. See `garage block list-errors`."

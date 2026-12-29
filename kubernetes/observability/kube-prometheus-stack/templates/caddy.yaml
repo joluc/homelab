@@ -1,0 +1,50 @@
+# Caddy runs on the control-01 host, not in k8s (ansible 03-setup-gateway.yaml serves /metrics on :9180).
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: ScrapeConfig
+metadata:
+  name: caddy
+  namespace: kube-prometheus-stack
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: caddy
+  scrapeInterval: 60s
+  staticConfigs:
+    - targets:
+        - 100.97.29.99:9180
+      labels:
+        node: control-01
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: caddy
+  namespace: kube-prometheus-stack
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: caddy
+      rules:
+        - alert: CaddyMetricsAbsent
+          expr: absent(up{job="caddy"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Caddy on control-01 is not being scraped"
+            description: "Caddy is down or :9180 is unreachable. Public sites are covered by the blackbox probes; check `systemctl status caddy` on control-01."
+        # Edge view: catches upstreams Traefik never sees (kino, nas) and Caddy failing to reach Traefik.
+        - alert: CaddyHost5xxHigh
+          expr: |
+            (
+              sum by (host) (rate(caddy_http_request_duration_seconds_count{job="caddy", handler!="metrics", code=~"5.."}[10m]))
+              / sum by (host) (rate(caddy_http_request_duration_seconds_count{job="caddy", handler!="metrics"}[10m]))
+            ) > 0.2
+            and sum by (host) (rate(caddy_http_request_duration_seconds_count{job="caddy", handler!="metrics"}[10m])) > 0.05
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "More than 20% of requests to {{`{{ $labels.host }}`}} return 5xx at the edge"
+            description: "{{`{{ $value | humanizePercentage }}`}} 5xx over 10m, seen by Caddy on control-01."

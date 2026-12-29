@@ -14,10 +14,29 @@ openbao:
       config: |
         ui = true
 
+        # Public via the ingress: never serve metrics here.
         listener "tcp" {
           tls_disable = 1
           address = "[::]:8200"
           cluster_address = "[::]:8201"
+          telemetry {
+            disallow_metrics = true
+          }
+        }
+
+        # Metrics only, unauthenticated, cluster-internal (templates/metrics.yaml).
+        listener "tcp" {
+          tls_disable = 1
+          address = "[::]:9101"
+          telemetry {
+            metrics_only = true
+            unauthenticated_metrics_access = true
+          }
+        }
+
+        telemetry {
+          prometheus_retention_time = "2m"
+          disable_hostname = true
         }
 
         storage "postgresql" {
@@ -57,3 +76,8 @@ openbao:
   # Enable the web UI
   ui:
     enabled: true
+
+  # The chart's ServiceMonitor can only scrape the API port; ours is in templates/metrics.yaml.
+  serverTelemetry:
+    grafanaDashboard:
+      enabled: true

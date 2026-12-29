@@ -30,3 +30,13 @@ garage:
     requests:
       cpu: 100m
       memory: 256Mi
+
+  # /metrics on the admin port 3903 (no metrics_token set, so unauthenticated; ClusterIP only).
+  monitoring:
+    metrics:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+        interval: 60s
+    grafanaDashboard:
+      enabled: true

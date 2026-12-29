@@ -107,6 +107,15 @@
         content: |
           {
               email {{ email }}
+              metrics {
+                  per_host
+              }
+          }
+
+          # Prometheus scrapes this from the pod network. All interfaces so Caddy never waits
+          # for tailscaled; UFW's default deny keeps it off the public IP.
+          http://:9180 {
+              metrics
           }
 
           {% for sub in subdomains %}
