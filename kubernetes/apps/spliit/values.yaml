@@ -33,7 +33,7 @@ affinity:
 env:
   # Database connection
   DATABASE_URL: "" # will be overriden in homelab-secrets
-  # Example: postgresql://user:password@postgresql.database.svc.cluster.local:5432/spliit
+  # Example: postgresql://user:password@postgres-postgresql.postgres.svc.cluster.local:5432/spliit
 
   # Optional features - set these if you want to enable them
   # NEXT_PUBLIC_ENABLE_EXPENSE_DOCUMENTS: "true"

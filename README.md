@@ -9,7 +9,7 @@ Internet → Cloudflare DNS → Caddy (on control-01) → K3s (Control Plane VPS
                                                       ↓
                                               Tailscale Mesh
                                                       ↓
-                                              Workers (Raspberry Pis)
+                                     Workers (Raspberry Pis + amd64 laptop)
 ```
 
 ## Stack
@@ -24,7 +24,7 @@ Internet → Cloudflare DNS → Caddy (on control-01) → K3s (Control Plane VPS
 ```
 ansible/          # Node provisioning & K3s setup
 kubernetes/
-├── infrastructure/   # Core services (ArgoCD, Traefik, MetalLB)
+├── infrastructure/   # Core services (ArgoCD, Traefik, OpenBao, Postgres, Redis, Garage, K8up)
 ├── observability/    # Monitoring stack
 └── apps/             # Applications
 ```
@@ -52,16 +52,6 @@ The infrastructure is hardened following security best practices:
 - **Network Isolation**: Tailscale ACLs restrict cross-network access
 - **Monitoring**: audit logging, security scanning, intrusion detection
 
-See [docs/SECURITY-REPORT.md](docs/SECURITY-REPORT.md) for the complete security audit and [docs/setup/SECURITY-HARDENING.md](docs/setup/SECURITY-HARDENING.md) for implementation guide.
-
-## Documentation
-
-- **[Security Summary](docs/SECURITY-SUMMARY.md)** - Start here for security overview
-- [Security Report](docs/SECURITY-REPORT.md) - Complete security audit
-- [Security Hardening Guide](docs/setup/SECURITY-HARDENING.md) - Implementation steps
-- [Security Quick Reference](docs/SECURITY-QUICK-REF.md) - Daily checklists
-- [Network Architecture](docs/network/README.md)
-- [Cloud K3s Setup](docs/setup/CLOUD-K3S-SETUP.md)
 
 ## License
 

@@ -22,7 +22,7 @@ Self-hosted Kubernetes infrastructure running on hybrid cloud setup:
 | pi-05 | Raspberry Pi 3 Model B Plus Rev 1.3 | aarch64 | 1 GB | 59 GB SD | — | 192.168.1.209 |
 | redditcomp | bluechip BUSINESSline laptop, i5-6200U (2C/4T) | amd64 | 8 GB | 256 GB SSD | — | 192.168.1.39 |
 
-**Notes**: Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. The Pis run Debian 13 (trixie) aarch64. redditcomp runs Ubuntu 24.04 amd64 on Ethernet (Wi-Fi 192.168.1.188 as fallback); it is the only amd64 worker, lid close is ignored, UFW is active with k3s rules from `04-install-k3s.yaml`, and `/etc/resolv.conf` bypasses the systemd-resolved stub because servicelb's hostPort 53 (adguard-home-dns) hijacks 127.0.0.53.
+**Notes**: pi-05 is down and out of the cluster for now (node removed), it will come back. Pi 3 nodes (pi-04, pi-05) have only 1GB RAM — only schedule very lightweight workloads there. The Pis run Debian 13 (trixie) aarch64. redditcomp runs Ubuntu 24.04 amd64 on Ethernet (Wi-Fi 192.168.1.188 as fallback); it is the only amd64 worker, lid close is ignored, UFW is active with k3s rules from `04-install-k3s.yaml`, and `/etc/resolv.conf` bypasses the systemd-resolved stub because servicelb's hostPort 53 (adguard-home-dns) hijacks 127.0.0.53.
 
 ## Architecture Patterns
 
@@ -58,7 +58,7 @@ kubernetes/
 ### Authentication & Security
 - **Identity Provider**: Pocket ID (OIDC/OAuth2, auth.joluc.de)
 - **Service Auth**: OAuth2-Proxy instances (JWT validation)
-- **Secrets Management**: OpenBao (Vault fork, vault.joluc.de)
+- **Secrets Management**: OpenBao (Vault fork, secrets.joluc.de)
 
 ### Observability (Signal Lab)
 - **Metrics**: Prometheus + Thanos (long-term storage)
@@ -78,8 +78,8 @@ kubernetes/
 - **Home Automation**: Home Assistant (ha.joluc.de, hostNetwork enabled for WOL)
 - **Photos**: Immich (photos.joluc.de, GPU transcoding)
 - **Documents**: Paperless (docs.joluc.de)
-- **Notes**: HedgeDoc (notes.joluc.de)
-- **DNS**: AdGuard Home (dns.joluc.de, network-wide ad blocking)
+- **Notes**: HedgeDoc (notes.joluc.de): custom URLs for logged-in users, guests edit only notes set to "Freely"
+- **DNS**: AdGuard Home (dns.joluc.de, behind Pocket ID), the LAN resolver, see AdGuard below
 - **Network**: UniFi Network app on the Express-7 gateway (local only, https://192.168.1.1; no public hostname), metrics via unpoller
 - **Status**: Uptime Kuma (status.joluc.de)
 - **Gaming**: Minecraft Java (minecraft.joluc.de)
@@ -143,6 +143,9 @@ Used to protect observability services:
 - `oauth2-proxy/` - Protects Prometheus
 - `oauth2-proxy-alertmanager/` - Protects Alertmanager
 - `oauth2-proxy-thanos/` - Protects Thanos Query
+- `apps/oauth2-proxy-adguard/` - AdGuard UI (its own login stays as a second layer)
+- `apps/oauth2-proxy-addy/`, `apps/oauth2-proxy-website-preview/`
+- `apps/oauth2-proxy-spliit/` - only group creation: a Traefik IngressRoute sends `/groups/create`, `/oauth2/` and tRPC `groups.create` to the proxy, the rest stays public. Keep IngressRoute `match` rules on one line: Traefik silently drops a rule with newlines and keeps routing the old way.
 
 Common configuration:
 ```yaml
@@ -193,7 +196,7 @@ kubectl get pods -A | grep service-name
 ## Resource Allocation Strategy
 
 ### Node Selectors
-- Heavy/amd64-only workloads: `kubernetes.io/hostname: control-01` (Minecraft, Immich, OpenSearch)
+- Heavy/amd64-only workloads: `kubernetes.io/hostname: control-01` (Minecraft, Immich; OpenSearch runs one node on control-01 and one on pi-01)
 - amd64-only custom images: `kubernetes.io/arch: amd64` (cph-metro-exporter, icebreaker-exporter)
 - Default lightweight workloads: `node-role.kubernetes.io/worker: "true"` to spread across Pi workers
 - Home Assistant requires `hostNetwork: true` for WOL functionality
@@ -212,7 +215,7 @@ kubectl get pods -A | grep service-name
 
 ### Watchtower (outside monitoring)
 - Gatus on the IONOS box `watch-01` (85.215.234.172), status page `https://watch.joluc.de` behind Caddy basic auth (user/password in the ansible secret.yaml; not Pocket ID, so it works when the cluster is down), own Cloudflare A record. Only the Watchdog push path is open, guarded by its bearer token. Independent of the cluster: other provider, network and DNS. Managed by `ansible/playbooks/07-setup-watchtower.yaml`; Gatus is built from the tagged source (no upstream binaries), pinned `gatus_version`, secrets in `/etc/gatus/env`.
-- Checks: the same 25 sites as the in-cluster blackbox exporter (same healthy status codes, plus cert > 14 days), and control-01 ping, SSH, k3s API, Minecraft. No SMTP check: IONOS blocks outbound port 25 from watch-01; addy SMTP is covered by the in-cluster blackbox probe `addy-smtp`.
+- Checks: the same 26 sites as the in-cluster blackbox exporter (same healthy status codes, plus cert > 14 days), and control-01 ping, SSH, k3s API, Minecraft. No SMTP check: IONOS blocks outbound port 25 from watch-01; addy SMTP is covered by the in-cluster blackbox probe `addy-smtp`.
 - Dead man's switch: Alertmanager routes the always-firing `Watchdog` alert (receiver `deadmans-switch`, in homelab-secrets) to Gatus every 2m. No push for 10m → Telegram alert from outside: cluster, Prometheus or Alertmanager is down.
 - Alerts use Alertmanager's Telegram bot (`joluc_homelab_bot`, send-only). If that token is rotated, update both homelab-secrets and `gatus_telegram_token` in the ansible secret.yaml, then rerun 07.
 - When adding a site to the blackbox probes, add it to `sites_2xx_3xx` / `sites_401` in 07 as well.
@@ -221,6 +224,11 @@ kubectl get pods -A | grep service-name
 - VXLAN overlay runs over Tailscale mesh (`flannel-iface: tailscale0`)
 - Control plane `node-ip: 100.97.29.99` (Tailscale IP, not public IP)
 - Required so VXLAN tunnels route through Tailscale instead of public internet
+
+### AdGuard is the LAN DNS (critical SPoF)
+- Since 2026-12-29 the Express-7 DHCP hands out `192.168.1.192` (pi-01) and `192.168.1.47` (pi-03) as DNS. Both are servicelb hostPorts in front of the single AdGuard pod on pi-01, so if that pod, pi-01 or servicelb breaks, the whole house loses DNS. Quick rollback: set DNS back to Auto in the Express-7 network settings.
+- AdGuard sees svclb pod IPs, not real clients (same masquerade issue as SMTP below); per-client stats would need `hostNetwork`.
+- Work Macs with Cisco Umbrella bypass it, so test blocking from another device.
 
 ### Tailscale Topology (critical SPoF)
 - **The Pi workers do NOT run Tailscale.** The UniFi **Express-7 gateway** (`192.168.1.1`, Tailscale IP `100.106.47.19`) is the **subnet router**, advertising `192.168.1.0/24` into the tailnet. All worker→control-plane connectivity depends on this one box's Tailscale tunnel.
@@ -250,7 +258,7 @@ kubectl get pods -A | grep service-name
 - SSH key-based auth only, root login disabled
 
 ### Secrets Management
-- OpenBao (Vault fork) for secret storage (openbao.joluc.de)
+- OpenBao (Vault fork) for secret storage (secrets.joluc.de)
 - External Secrets Operator pattern (if implemented)
 - Never commit secrets to git (use placeholder comments)
 - Secrets injected via environment variables or mounted files
@@ -302,6 +310,8 @@ kubectl logs -n argocd deployment/argocd-application-controller
 
 ## Resource Links
 
+`docs/` is gitignored: these exist only in the local checkout.
+
 ### Documentation
 - [Security Summary](docs/SECURITY-SUMMARY.md) - Security overview
 - [Security Report](docs/SECURITY-REPORT.md) - Complete security audit
@@ -331,7 +341,7 @@ kubectl logs -n argocd deployment/argocd-application-controller
 - Secrets are managed separately - never expose in values.yaml
 - Traefik is internal routing only; Caddy on the control-01 host handles TLS
 - Home Assistant needs special `hostNetwork: true` for WOL
-- Heavy workloads (OpenSearch, Minecraft, Immich) need node selectors
+- Heavy workloads (Minecraft, Immich, OpenSearch) need node selectors
 - ArgoCD is the source of truth for deployments - avoid manual kubectl apply
 - When adding auth, follow OAuth2-Proxy pattern from observability services
 - All external services should have descriptive URLs (*.joluc.de)

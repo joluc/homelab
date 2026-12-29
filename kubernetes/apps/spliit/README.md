@@ -2,6 +2,8 @@
 
 Self-hosted expense splitting application - an open-source alternative to Splitwise.
 
+Creating groups needs a Pocket ID login (`kubernetes/apps/oauth2-proxy-spliit`); shared group links stay public.
+
 ## Prerequisites
 
 - PostgreSQL database (Spliit requires PostgreSQL)
@@ -16,7 +18,7 @@ Before deploying, you need to configure in your homelab-secrets:
 1. **Database URL** - PostgreSQL connection string:
    ```yaml
    env:
-     DATABASE_URL: "postgresql://username:password@postgresql.database.svc.cluster.local:5432/spliit"
+     DATABASE_URL: "postgresql://username:password@postgres-postgresql.postgres.svc.cluster.local:5432/spliit"
    ```
 
 2. **Ingress Host**:
