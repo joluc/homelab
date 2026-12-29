@@ -35,6 +35,9 @@ immichApp:
         size: 1Gi
         storageClass: local-path
         accessMode: ReadWriteOnce
+        # Job queue only: Immich re-queues work on its own, a restored stale queue has no value
+        annotations:
+          k8up.io/backup: "false"
 
   # Server component
   server:
@@ -89,3 +92,6 @@ immichApp:
         size: 10Gi
         storageClass: local-path
         accessMode: ReadWriteOnce
+        # Downloaded ML models, fetched again on start if missing
+        annotations:
+          k8up.io/backup: "false"

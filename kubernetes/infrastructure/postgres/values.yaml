@@ -12,6 +12,10 @@ postgresql:
       enabled: true
       size: 20Gi
       storageClass: local-path
+      # The raw data dir is excluded from k8up (a file-by-file copy of a running postgres is not
+      # restorable); the pg_dumpall below is the backup. Set LIVE ONLY on the existing PVC:
+      #   kubectl -n postgres annotate pvc data-postgres-postgresql-0 k8up.io/backup=false
+      # Not via persistence.annotations: volumeClaimTemplates are immutable, the sync would fail.
 
     # K8up backup annotations
     podAnnotations:
