@@ -19,8 +19,9 @@ resources:
     cpu: 1000m
     memory: 1Gi
 
+# local-path volume lives on redditcomp (SSD); moving it means copying the data.
 nodeSelector:
-  node-role.kubernetes.io/worker: "true"
+  kubernetes.io/hostname: redditcomp
 
 env:
   N8N_PORT: "5678"
