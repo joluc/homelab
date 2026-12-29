@@ -80,7 +80,7 @@ kubernetes/
 - **Documents**: Paperless (docs.joluc.de)
 - **Notes**: HedgeDoc (notes.joluc.de)
 - **DNS**: AdGuard Home (dns.joluc.de, network-wide ad blocking)
-- **Network**: UniFi Controller (unifi.joluc.de)
+- **Network**: UniFi Network app on the Express-7 gateway (local only, https://192.168.1.1; no public hostname), metrics via unpoller
 - **Status**: Uptime Kuma (status.joluc.de)
 - **Gaming**: Minecraft Java (minecraft.joluc.de)
 - **Email aliases**: addy.io (alias.joluc.de UI/API; mail on a separate alias domain, see Edge)

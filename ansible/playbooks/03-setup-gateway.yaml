@@ -46,7 +46,6 @@
       - status
       - thanos
       - todo
-      - unifi
       - wol
 
   tasks:
