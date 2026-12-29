@@ -1,0 +1,13 @@
+{{- range $path, $_ := .Files.Glob "dashboards/*/*.yaml" }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ printf "perses-dash-%s-%s" (base (dir $path)) (base $path | trimSuffix ".yaml") | trunc 63 | trimSuffix "-" }}
+  namespace: perses
+  labels:
+    perses.dev/resource: "true"
+data:
+  {{ base (dir $path) }}-{{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}

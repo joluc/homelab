@@ -1,16 +1,24 @@
+{{- $projects := dict
+  "home" (list "Home & Network" "AdGuard, UniFi, NAS, endpoints, mail and data feeds")
+  "platform" (list "Platform" "Ingress, GitOps, backups, databases and metrics storage")
+  "nodes" (list "Nodes & Hardware" "Pis, laptop and VPS: CPU, memory, thermals, disks")
+  "kubernetes" (list "Kubernetes" "Cluster, namespace, workload and pod resources") }}
+{{- range $name, $p := $projects }}
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: perses-project
+  name: perses-project-{{ $name }}
   namespace: perses
   labels:
     perses.dev/resource: "true"
 data:
-  project.yaml: |
+  project-{{ $name }}.yaml: |
     kind: Project
     metadata:
-      name: infra
+      name: {{ $name }}
     spec:
       display:
-        name: Infrastructure
-        description: Infrastructure monitoring with Kubernetes, Prometheus, and Node Exporter dashboards
+        name: {{ index $p 0 }}
+        description: {{ index $p 1 }}
+{{- end }}

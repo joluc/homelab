@@ -5,11 +5,21 @@ perses:
       cookie:
         same_site: lax
         secure: true
+    frontend:
+      important_dashboards:
+        - project: nodes
+          dashboard: homelab-nodes
+        - project: home
+          dashboard: adguard
+        - project: home
+          dashboard: endpoints
+        - project: platform
+          dashboard: traefik
 
   image:
     registry: docker.io
     name: persesdev/perses
-    version: latest
+    version: v0.55.1
 
   sidecar:
     enabled: true
