@@ -5,13 +5,14 @@ image:
 
 replicaCount: 1
 
+# amd64 required: /opt/data holds x86_64 Python wheels. Volume lives here; moving means copying.
 nodeSelector:
-  kubernetes.io/hostname: control-01
+  kubernetes.io/hostname: redditcomp
 
 resources:
   requests:
-    cpu: 500m
-    memory: 1Gi
+    cpu: 100m
+    memory: 512Mi
   limits:
     cpu: 2000m
     memory: 4Gi
