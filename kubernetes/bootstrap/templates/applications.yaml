@@ -29,6 +29,9 @@ spec:
           targetRevision: {{ $.Values.targetRevision }}
           path: '{{ `{{ .path.path }}` }}'
           helm:
+            # Apps whose secrets come from OpenBao (External Secrets) have no folder in
+            # homelab-secrets. A missing file is skipped instead of failing the render.
+            ignoreMissingValueFiles: true
             valueFiles:
               - '$secrets/{{ `{{ .path.path }}` }}/values.yaml'
       destination:
@@ -55,6 +58,7 @@ spec:
           path: '{{ `{{ .path.path }}` }}'
           helm:
             skipSchemaValidation: true
+            ignoreMissingValueFiles: true
             valueFiles:
               - '$secrets/{{ `{{ .path.path }}` }}/values.yaml'
     {{ `{{- end }}` }}
