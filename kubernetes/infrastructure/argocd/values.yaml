@@ -35,6 +35,10 @@ argo-cd:
       # Create accounts if needed, e.g.
       # accounts.alice: apiKey, login
       url: https://argocd.joluc.de
+      # Local admin off: login only via Pocket ID (auth@joluc.de is admin, RBAC in homelab-secrets).
+      # Break-glass if Pocket ID is down: kubectl patch argocd-cm admin.enabled=true (selfHeal
+      # reverts it on the next sync, so pause auto-sync of the argocd app first).
+      admin.enabled: "false"
       # Login via Pocket ID. Client ID/secret live in argocd-secret (homelab-secrets,
       # configs.secret.extra); RBAC (who is admin) too. In-cluster, auth.joluc.de resolves to
       # control-01's Tailscale IP through the coredns-custom override.
