@@ -10,6 +10,11 @@ kube-prometheus-stack:
       kubeSchedulerRecording: false
       kubeProxy: false
       etcd: false
+    # Noise: CPUThrottlingHigh (info) fired most of the week; InfoInhibitor only exists to mute info alerts,
+    # which the null route already does.
+    disabled:
+      CPUThrottlingHigh: true
+      InfoInhibitor: true
 
   # K3s runs controller-manager, scheduler, proxy and its datastore inside the k3s process:
   # these ServiceMonitors (and their kube-system Services) never find a target.
