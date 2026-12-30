@@ -130,6 +130,12 @@ persistence:
 
 ## Authentication Architecture
 
+### Pocket ID only (no local passwords)
+- **Argo CD:** local `admin` off (`admin.enabled: "false"`), OIDC client + RBAC in homelab-secrets (only `auth@joluc.de` is admin). Break-glass: pause auto-sync of the `argocd` app, then set `admin.enabled=true` in `argocd-cm`.
+- **Paperless:** regular login off, redirect to SSO, no signups; no user has a usable password (`/admin/` and the API would still take one). `/admin/` is Tailscale-only. Share links `/share/<slug>` stay public.
+- **Nextcloud:** `hide_login_form`, no password reset (values `oidc-only.config.php`), user_oidc `allow_multiple_user_backends=0`. Local `admin` is disabled (`occ user:enable admin` to break glass), the `paperless` user has an unknown random password and is used only through an app password (paperless inbox sidecar). Share links `/s/` stay public.
+- New local accounts in these apps must not get a known password; integrations use app passwords or API tokens.
+
 ### OIDC + JWT Flow
 1. User accesses service (e.g., prometheus.joluc.de)
 2. OAuth2-Proxy intercepts request
