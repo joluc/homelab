@@ -15,6 +15,7 @@ spec:
       spec:
         display:
           name: Endpoints up
+          description: 'Homelab only; netcup/Cloudflare sites: Webhosting dashboard'
         plugin:
           kind: StatChart
           spec:
@@ -30,7 +31,7 @@ spec:
                 datasource: &id001
                   kind: PrometheusDatasource
                   name: prometheus-datasource
-                query: sum(probe_success)
+                query: sum(probe_success{group!="webhosting"})
     '0_1':
       kind: Panel
       spec:
@@ -55,7 +56,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: count(probe_success == 0) or vector(0)
+                query: count(probe_success{group!="webhosting"} == 0) or vector(0)
     '0_2':
       kind: Panel
       spec:
@@ -159,7 +160,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: min(probe_ssl_earliest_cert_expiry - time()) / 86400
+                query: min(probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400
     '1_0':
       kind: Panel
       spec:
@@ -184,7 +185,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: max by (instance) (probe_success)
+                query: max by (instance) (probe_success{group!="webhosting"})
     '1_1':
       kind: Panel
       spec:
@@ -209,7 +210,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: sort(min by (instance) (probe_ssl_earliest_cert_expiry - time()) / 86400)
+                query: sort(min by (instance) (probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400)
     '1_2':
       kind: Panel
       spec:
@@ -234,7 +235,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: max by (instance) (probe_duration_seconds)
+                query: max by (instance) (probe_duration_seconds{group!="webhosting"})
                 seriesNameFormat: '{{instance}}'
   layouts:
   - kind: Grid

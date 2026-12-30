@@ -5,7 +5,7 @@ metadata:
   project: home
 spec:
   display:
-    name: Mail (addy)
+    name: Mail (addy, netcup)
   duration: 6h
   refreshInterval: 5m
   variables: []
@@ -272,6 +272,111 @@ spec:
                 datasource: *id001
                 query: sum(rate(postfix_smtp_deferred_messages_total[5m]))
                 seriesNameFormat: deferred
+    '2_0':
+      kind: Panel
+      spec:
+        display:
+          name: IMAPS
+        plugin:
+          kind: StatChart
+          spec:
+            calculation: last
+            format:
+              unit: decimal
+            thresholds:
+              mode: absolute
+              defaultColor: red
+              steps:
+              - value: 1
+                color: green
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max(probe_success{job="probe/blackbox-exporter/webhosting-imaps"})
+    '2_1':
+      kind: Panel
+      spec:
+        display:
+          name: SMTPS
+        plugin:
+          kind: StatChart
+          spec:
+            calculation: last
+            format:
+              unit: decimal
+            thresholds:
+              mode: absolute
+              defaultColor: red
+              steps:
+              - value: 1
+                color: green
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max(probe_success{job="probe/blackbox-exporter/webhosting-smtps"})
+    '2_2':
+      kind: Panel
+      spec:
+        display:
+          name: Cert expiry
+          description: days, *.netcup.net
+        plugin:
+          kind: StatChart
+          spec:
+            calculation: last
+            format:
+              unit: decimal
+              decimalPlaces: 0
+            thresholds:
+              mode: absolute
+              defaultColor: red
+              steps:
+              - value: 14
+                color: orange
+              - value: 30
+                color: green
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: min(probe_ssl_earliest_cert_expiry{service="webhosting-mail"} - time()) / 86400
+    '2_3':
+      kind: Panel
+      spec:
+        display:
+          name: Handshake + greeting time
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              values:
+              - last
+              - max
+            yAxis:
+              format:
+                unit: seconds
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max by (instance) (probe_duration_seconds{service="webhosting-mail"})
+                seriesNameFormat: '{{instance}}'
   layouts:
   - kind: Grid
     spec:
@@ -347,3 +452,34 @@ spec:
         height: 8
         content:
           $ref: '#/spec/panels/1_3'
+  - kind: Grid
+    spec:
+      display:
+        title: netcup mail (personal mailboxes)
+        collapse:
+          open: true
+      items:
+      - x: 0
+        y: 0
+        width: 4
+        height: 4
+        content:
+          $ref: '#/spec/panels/2_0'
+      - x: 4
+        y: 0
+        width: 4
+        height: 4
+        content:
+          $ref: '#/spec/panels/2_1'
+      - x: 8
+        y: 0
+        width: 4
+        height: 4
+        content:
+          $ref: '#/spec/panels/2_2'
+      - x: 12
+        y: 0
+        width: 12
+        height: 4
+        content:
+          $ref: '#/spec/panels/2_3'

@@ -121,8 +121,16 @@ dashboard("home", "network", "Network (UniFi)", [
         (stat("Wi-Fi + wired clients", "sum(unpoller_device_stations)"), S, 4),
         (stat("Express 7 uptime", 'max(unpoller_device_uptime_seconds{name="Express 7"})', unit="seconds"), S, 4),
         (stat("Internet drops (24h)", "sum(increase(unpoller_site_internet_drops_total[24h]))"), S, 4),
-        (stat("Speedtest down", 'max(unpoller_device_speedtest_download{name="Express 7"}) * 1e6 / 8', unit="bytes/sec", desc="Last UniFi speedtest (0 if none ran)"), S, 4),
-        (stat("Speedtest up", 'max(unpoller_device_speedtest_upload{name="Express 7"}) * 1e6 / 8', unit="bytes/sec"), S, 4),
+        (stat("Speedtest down", "max(unpoller_speedtest_download_mbps) * 1e6 / 8", unit="bytes/sec", desc="Last UniFi WAN speedtest"), S, 4),
+        (stat("Speedtest up", "max(unpoller_speedtest_upload_mbps) * 1e6 / 8", unit="bytes/sec"), S, 4),
+    ]),
+    ("Speedtest", [
+        (stat("Last test", "time() - max(unpoller_speedtest_timestamp_seconds) / 1000", unit="seconds",
+              desc="Age of the last UniFi speedtest; only changes when the Express-7 runs one (schedule in UniFi: Internet settings)",
+              thresholds=["green", (86400 * 2, "orange"), (86400 * 7, "red")]), S, 4),
+        (stat("Latency", "max(unpoller_speedtest_latency_ms) / 1000", unit="seconds"), S, 4),
+        (ts("Speedtest results (Mbit/s)", ("max(unpoller_speedtest_download_mbps)", "down"), ("max(unpoller_speedtest_upload_mbps)", "up"),
+            desc="Steps at each test; flat lines mean no new test"), 16, H),
     ]),
     ("Throughput", [
         (ts("Site throughput", ("sum(unpoller_site_receive_rate_bytes)", "rx"), ("sum(unpoller_site_transmit_rate_bytes)", "tx"), unit="bytes/sec"), L, H),
@@ -167,22 +175,22 @@ dashboard("home", "nas", "Synology NAS", [
 
 dashboard("home", "endpoints", "Endpoints & certificates", [
     ("Overview", [
-        (stat("Endpoints up", "sum(probe_success)"), S, 4),
-        (stat("Endpoints down", "count(probe_success == 0) or vector(0)", thresholds=["green", (1, "red")]), S, 4),
+        (stat("Endpoints up", 'sum(probe_success{group!="webhosting"})', desc="Homelab only; netcup/Cloudflare sites: Webhosting dashboard"), S, 4),
+        (stat("Endpoints down", 'count(probe_success{group!="webhosting"} == 0) or vector(0)', thresholds=["green", (1, "red")]), S, 4),
         (stat("Express-7 tunnel", 'probe_success{service="express7-subnet-router"}', thresholds=["red", (1, "green")]), S, 4),
         (stat("addy SMTP", 'probe_success{service="addy-smtp"}', thresholds=["red", (1, "green")]), S, 4),
         (stat("LAN DNS", 'probe_success{service="adguard-dns"}', thresholds=["red", (1, "green")]), S, 4),
-        (stat("First cert expiry", "min(probe_ssl_earliest_cert_expiry - time()) / 86400", desc="days", thresholds=["red", (14, "orange"), (30, "green")], decimals=0), S, 4),
+        (stat("First cert expiry", 'min(probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400', desc="days", thresholds=["red", (14, "orange"), (30, "green")], decimals=0), S, 4),
     ]),
     ("Probes", [
-        (table("Probe status", "max by (instance) (probe_success)", [("instance", "Endpoint", None), ("value", "Up", "decimal")]), M, 14),
-        (table("Certificate expiry (days)", "sort(min by (instance) (probe_ssl_earliest_cert_expiry - time()) / 86400)",
+        (table("Probe status", 'max by (instance) (probe_success{group!="webhosting"})', [("instance", "Endpoint", None), ("value", "Up", "decimal")]), M, 14),
+        (table("Certificate expiry (days)", 'sort(min by (instance) (probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400)',
                [("instance", "Endpoint", None), ("value", "Days left", "decimal")]), M, 14),
-        (ts("Probe duration", ("max by (instance) (probe_duration_seconds)", "{{instance}}"), unit="seconds"), M, 14),
+        (ts("Probe duration", ('max by (instance) (probe_duration_seconds{group!="webhosting"})', "{{instance}}"), unit="seconds"), M, 14),
     ]),
 ])
 
-dashboard("home", "mail", "Mail (addy)", [
+dashboard("home", "mail", "Mail (addy, netcup)", [
     ("addy", [
         (stat("Active aliases", 'sum(addy_aliases{state="active"})'), S, 4),
         (stat("Forwarded (total)", 'sum(addy_emails_total{type="forwarded"})'), S, 4),
@@ -198,6 +206,50 @@ dashboard("home", "mail", "Mail (addy)", [
         (ts("Rspamd actions", ("sum by (type) (increase(rspamd_actions_total[1h]))", "{{type}}"), stack=True), L, H),
         (ts("Outbound delivery", ("sum(rate(postfix_smtp_messages_processed_total[5m]))", "delivered"),
             ("sum(rate(postfix_smtp_deferred_messages_total[5m]))", "deferred"), unit="requests/sec"), L, H),
+    ]),
+    ("netcup mail (personal mailboxes)", [
+        (stat("IMAPS", 'max(probe_success{job="probe/blackbox-exporter/webhosting-imaps"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("SMTPS", 'max(probe_success{job="probe/blackbox-exporter/webhosting-smtps"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("Cert expiry", 'min(probe_ssl_earliest_cert_expiry{service="webhosting-mail"} - time()) / 86400', desc="days, *.netcup.net",
+              thresholds=["red", (14, "orange"), (30, "green")], decimals=0), S, 4),
+        (ts("Handshake + greeting time", ('max by (instance) (probe_duration_seconds{service="webhosting-mail"})', "{{instance}}"), unit="seconds"), 12, 4),
+    ]),
+])
+
+# Webhosting: netcup sites and mail (blackbox, label group=webhosting) and Cloudflare analytics.
+# Cloudflare only sees proxied (orange cloud) zones; DNS-only zones stay at 0 there.
+WH = 'group="webhosting"'
+dashboard("home", "webhosting", "Webhosting & Cloudflare", [
+    ("Status", [
+        (stat("Sites up", 'count(probe_success{job="probe/blackbox-exporter/webhosting"} == 1) or vector(0)'), S, 4),
+        (stat("Sites down", 'count(probe_success{job="probe/blackbox-exporter/webhosting"} == 0) or vector(0)', thresholds=["green", (1, "red")]), S, 4),
+        (stat("netcup mail", 'min(probe_success{service="webhosting-mail"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("First cert expiry", f"min(probe_ssl_earliest_cert_expiry{{{WH}}} - time()) / 86400", desc="days", thresholds=["red", (14, "orange"), (30, "green")], decimals=0), S, 4),
+        (stat("Cloudflare requests (24h)", "sum(cloudflare_zone_requests_24h)"), S, 4),
+        (stat("Cloudflare threats (24h)", "sum(cloudflare_zone_threats_24h)", thresholds=["green", (100, "orange")]), S, 4),
+    ]),
+    ("Sites (blackbox)", [
+        (table("Up", f"max by (instance) (probe_success{{{WH}}})", [("instance", "Endpoint", None), ("value", "Up", "decimal")]), S + 2, 14),
+        (table("HTTP status", 'max by (instance) (probe_http_status_code{job="probe/blackbox-exporter/webhosting"})', [("instance", "Site", None), ("value", "Status", "decimal")]), S + 2, 14),
+        (table("Certificate (days)", f"sort(min by (instance) (probe_ssl_earliest_cert_expiry{{{WH}}} - time()) / 86400)",
+               [("instance", "Endpoint", None), ("value", "Days left", "decimal")]), S + 2, 14),
+        (ts("Response time", (f"max by (instance) (probe_duration_seconds{{{WH}}})", "{{instance}}"), unit="seconds"), S + 2, 14),
+    ]),
+    ("Cloudflare (rolling 24h, proxied zones)", [
+        (table("Requests per zone", "sort_desc(max by (zone) (cloudflare_zone_requests_24h) > 0)", [("zone", "Zone", None), ("value", "Requests", "decimal")]), S + 2, 10),
+        (ts("Requests", ("max by (zone) (cloudflare_zone_requests_24h) > 0", "{{zone}}")), 9, 10),
+        (ts("Unique visitors", ("max by (zone) (cloudflare_zone_uniques_24h) > 0", "{{zone}}"), desc="Unique IPs, summed per hour"), 9, 10),
+        (ts("Threats", ("max by (zone) (cloudflare_zone_threats_24h) > 0", "{{zone}}")), M, H),
+        (ts("5xx responses", ('max by (zone) (cloudflare_zone_responses_24h{status_class="5xx"}) > 0', "{{zone}}")), M, H),
+        (ts("4xx responses", ('max by (zone) (cloudflare_zone_responses_24h{status_class="4xx"}) > 0', "{{zone}}")), M, H),
+        (ts("Bytes served", ("max by (zone) (cloudflare_zone_bytes_24h) > 0", "{{zone}}"), unit="bytes"), L, H),
+        (ts("Served from cache", ("sum(cloudflare_zone_cached_requests_24h) / clamp_min(sum(cloudflare_zone_requests_24h), 1)", "all zones"), unit="percent-decimal"), L, H),
+    ]),
+    ("Exporters", [
+        (stat("Cloudflare data age", "time() - max(cloudflare_exporter_last_success_timestamp_seconds)", unit="seconds",
+              thresholds=["green", (3600, "orange"), (7200, "red")]), S, 4),
+        (stat("Zones queried ok", "sum(cloudflare_zone_scrape_success)"), S, 4),
+        (table("Zone query status", "min by (zone, plan) (cloudflare_zone_scrape_success)", [("zone", "Zone", None), ("plan", "Plan", None), ("value", "OK", "decimal")]), 16, 8),
     ]),
 ])
 
@@ -228,6 +280,35 @@ dashboard("home", "feeds", "Data feeds (weather, water, transit, ships)", [
 ])
 
 # ---------------------------------------------------------------- platform
+# OpenBao still exports Vault metric names (vault_*). max() because restarted pods leave old series.
+ES_READY = 'externalsecret_status_condition{condition="Ready",status="True"}'
+dashboard("platform", "secrets", "Secrets (OpenBao + External Secrets)", [
+    ("OpenBao", [
+        (stat("Unsealed", "max(vault_core_unsealed)", thresholds=["red", (1, "green")], desc="Static auto-unseal; 0 = sealed"), S, 4),
+        (stat("Active", "max(vault_core_active)", thresholds=["red", (1, "green")]), S, 4),
+        (stat("Health probe", 'max(probe_success{instance="http://openbao.openbao.svc:8200/v1/sys/health"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("Secrets in secret/", 'max(last_over_time(vault_secret_kv_count{mount_point="secret/"}[1h]))', desc="Usage gauge, emitted every few minutes"), S, 4),
+        (stat("Tokens", "max(last_over_time(vault_token_count[1h]))"), S, 4),
+        (stat("Leases", "max(vault_expire_num_leases)"), S, 4),
+        (ts("Requests/s", ("sum(rate(vault_core_handle_request_count[5m]))", "all"), ("sum(rate(vault_core_handle_login_request_count[5m]))", "logins"),
+            ("sum(rate(vault_route_read_secret__count[5m]))", "secret reads"), unit="requests/sec"), L, H),
+        (ts("Request latency (avg)", ("sum(rate(vault_core_handle_request_sum[5m])) / clamp_min(sum(rate(vault_core_handle_request_count[5m])), 1e-9) / 1000", "avg"),
+            unit="seconds", desc="vault_core_handle_request is in milliseconds"), M - 2, H),
+        (ts("Memory", ("max(vault_runtime_alloc_bytes)", "allocated"), unit="bytes"), S, H),
+    ]),
+    ("External Secrets Operator", [
+        (stat("Operator up", 'max(up{job="external-secrets-metrics"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("Store ready", 'max(clustersecretstore_status_condition{name="openbao",condition="Ready",status="True"})', thresholds=["red", (1, "green")]), S, 4),
+        (stat("ExternalSecrets synced", f"count({ES_READY} == 1) or vector(0)"), S, 4),
+        (stat("Not synced", 'count(externalsecret_status_condition{condition="Ready",status="False"} == 1) or vector(0)', thresholds=["green", (1, "red")]), S, 4),
+        (stat("Sync errors (24h)", "sum(increase(externalsecret_sync_calls_error[24h])) or vector(0)", thresholds=["green", (1, "orange")], decimals=0), S, 4),
+        (stat("OpenBao API errors (24h)", 'sum(increase(externalsecret_provider_api_calls_count{status="error"}[24h])) or vector(0)', thresholds=["green", (1, "orange")], decimals=0), S, 4),
+        (table("ExternalSecrets", f"max by (exported_namespace, name) ({ES_READY})", [("exported_namespace", "Namespace", None), ("name", "Name", None), ("value", "Ready", "decimal")]), M, 10),
+        (ts("Calls to OpenBao", ("sum by (call, status) (rate(externalsecret_provider_api_calls_count[15m]))", "{{call}} {{status}}"), unit="requests/sec"), M, 10),
+        (ts("Syncs per ExternalSecret", ("sum by (name) (increase(externalsecret_sync_calls_total[1h]))", "{{name}}")), M, 10),
+    ]),
+])
+
 dashboard("platform", "traefik", "Traefik (ingress)", [
     ("Overview", [
         (stat("Requests/s", "sum(rate(traefik_entrypoint_requests_total[5m]))", unit="requests/sec"), S, 4),

@@ -99,7 +99,7 @@ spec:
       spec:
         display:
           name: Speedtest down
-          description: Last UniFi speedtest (0 if none ran)
+          description: Last UniFi WAN speedtest
         plugin:
           kind: StatChart
           spec:
@@ -113,7 +113,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: max(unpoller_device_speedtest_download{name="Express 7"}) * 1e6 / 8
+                query: max(unpoller_speedtest_download_mbps) * 1e6 / 8
     '0_5':
       kind: Panel
       spec:
@@ -132,8 +132,90 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: max(unpoller_device_speedtest_upload{name="Express 7"}) * 1e6 / 8
+                query: max(unpoller_speedtest_upload_mbps) * 1e6 / 8
     '1_0':
+      kind: Panel
+      spec:
+        display:
+          name: Last test
+          description: 'Age of the last UniFi speedtest; only changes when the Express-7 runs one (schedule in UniFi: Internet settings)'
+        plugin:
+          kind: StatChart
+          spec:
+            calculation: last
+            format:
+              unit: seconds
+            thresholds:
+              mode: absolute
+              defaultColor: green
+              steps:
+              - value: 172800
+                color: orange
+              - value: 604800
+                color: red
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: time() - max(unpoller_speedtest_timestamp_seconds) / 1000
+    '1_1':
+      kind: Panel
+      spec:
+        display:
+          name: Latency
+        plugin:
+          kind: StatChart
+          spec:
+            calculation: last
+            format:
+              unit: seconds
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max(unpoller_speedtest_latency_ms) / 1000
+    '1_2':
+      kind: Panel
+      spec:
+        display:
+          name: Speedtest results (Mbit/s)
+          description: Steps at each test; flat lines mean no new test
+        plugin:
+          kind: TimeSeriesChart
+          spec:
+            legend:
+              position: bottom
+              mode: table
+              values:
+              - last
+              - max
+            yAxis:
+              format:
+                unit: decimal
+        queries:
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max(unpoller_speedtest_download_mbps)
+                seriesNameFormat: down
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: max(unpoller_speedtest_upload_mbps)
+                seriesNameFormat: up
+    '2_0':
       kind: Panel
       spec:
         display:
@@ -167,7 +249,7 @@ spec:
                 datasource: *id001
                 query: sum(unpoller_site_transmit_rate_bytes)
                 seriesNameFormat: tx
-    '1_1':
+    '2_1':
       kind: Panel
       spec:
         display:
@@ -193,7 +275,7 @@ spec:
                 datasource: *id001
                 query: max(unpoller_site_latency_seconds)
                 seriesNameFormat: latency
-    '1_2':
+    '2_2':
       kind: Panel
       spec:
         display:
@@ -219,7 +301,7 @@ spec:
                 datasource: *id001
                 query: sum by (name, port_num) (rate(unpoller_device_port_receive_bytes_total[5m]))
                 seriesNameFormat: '{{name}} port {{port_num}}'
-    '1_3':
+    '2_3':
       kind: Panel
       spec:
         display:
@@ -245,7 +327,7 @@ spec:
                 datasource: *id001
                 query: sum by (name, port_num) (rate(unpoller_device_port_transmit_bytes_total[5m]))
                 seriesNameFormat: '{{name}} port {{port_num}}'
-    '2_0':
+    '3_0':
       kind: Panel
       spec:
         display:
@@ -271,7 +353,7 @@ spec:
                 datasource: *id001
                 query: max by (name) (unpoller_device_cpu_utilization_ratio)
                 seriesNameFormat: '{{name}}'
-    '2_1':
+    '3_1':
       kind: Panel
       spec:
         display:
@@ -297,7 +379,7 @@ spec:
                 datasource: *id001
                 query: max by (name) (unpoller_device_memory_utilization_ratio)
                 seriesNameFormat: '{{name}}'
-    '2_2':
+    '3_2':
       kind: Panel
       spec:
         display:
@@ -323,7 +405,7 @@ spec:
                 datasource: *id001
                 query: max by (radio) (unpoller_device_radio_channel_utilization_total_ratio)
                 seriesNameFormat: '{{radio}}'
-    '3_0':
+    '4_0':
       kind: Panel
       spec:
         display:
@@ -352,7 +434,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (name, ap_name, radio_proto, essid) (unpoller_client_radio_signal_db)
-    '3_1':
+    '4_1':
       kind: Panel
       spec:
         display:
@@ -424,6 +506,31 @@ spec:
   - kind: Grid
     spec:
       display:
+        title: Speedtest
+        collapse:
+          open: true
+      items:
+      - x: 0
+        y: 0
+        width: 4
+        height: 4
+        content:
+          $ref: '#/spec/panels/1_0'
+      - x: 4
+        y: 0
+        width: 4
+        height: 4
+        content:
+          $ref: '#/spec/panels/1_1'
+      - x: 8
+        y: 0
+        width: 16
+        height: 8
+        content:
+          $ref: '#/spec/panels/1_2'
+  - kind: Grid
+    spec:
+      display:
         title: Throughput
         collapse:
           open: true
@@ -433,25 +540,25 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/2_0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/2_1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/2_2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_3'
+          $ref: '#/spec/panels/2_3'
   - kind: Grid
     spec:
       display:
@@ -464,19 +571,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/3_0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/3_1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/3_2'
   - kind: Grid
     spec:
       display:
@@ -489,10 +596,10 @@ spec:
         width: 12
         height: 12
         content:
-          $ref: '#/spec/panels/3_0'
+          $ref: '#/spec/panels/4_0'
       - x: 12
         y: 0
         width: 12
         height: 12
         content:
-          $ref: '#/spec/panels/3_1'
+          $ref: '#/spec/panels/4_1'
