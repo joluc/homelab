@@ -1,0 +1,53 @@
+{{- if .Values.homebox.enabled }}
+# home-inventory skill: hermes calls the Homebox API only through files/homebox/home.py.
+# HOMEBOX_API_KEY (Homebox API key "bjorn" on Jonathan's account) comes from OpenBao
+# secret/apps/hermes-agent. Homebox's NetworkPolicy only admits Traefik, and its agent route
+# (homebox chart, templates/agent-route.yaml) passes only what the wrapper needs.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .Release.Name }}-homebox
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: home-inventory
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: {{ .Release.Name }}-homebox
+    creationPolicy: Owner
+    template:
+      data:
+        HOMEBOX_URL: {{ .Values.homebox.url | quote }}
+        HOMEBOX_HOST: {{ .Values.homebox.host | quote }}
+        HOMEBOX_API_KEY: "{{`{{ .key }}`}}"
+  data:
+    - secretKey: key
+      remoteRef:
+        key: apps/hermes-agent
+        property: HOMEBOX_API_KEY
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-homebox
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: home-inventory
+data:
+  home.py: |-
+{{ .Files.Get "files/homebox/home.py" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-skill-home-inventory
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: home-inventory
+data:
+  SKILL.md: |-
+{{ .Files.Get "files/skills/home-inventory/SKILL.md" | indent 4 }}
+{{- end }}

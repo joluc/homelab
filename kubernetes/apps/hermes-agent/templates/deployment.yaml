@@ -21,6 +21,9 @@ spec:
         {{- if .Values.aliases.enabled }}
         checksum/aliases: {{ include (print $.Template.BasePath "/aliases.yaml") . | sha256sum }}
         {{- end }}
+        {{- if .Values.homebox.enabled }}
+        checksum/homebox: {{ include (print $.Template.BasePath "/homebox.yaml") . | sha256sum }}
+        {{- end }}
         {{- if .Values.wallos.enabled }}
         checksum/wallos: {{ include (print $.Template.BasePath "/wallos.yaml") . | sha256sum }}
         {{- end }}
@@ -54,6 +57,13 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-addy
             {{- end }}
+            {{- if .Values.homebox.enabled }}
+            # Homebox API key, used only through /opt/data/scripts/homebox/home.py. Optional so a
+            # missing key in OpenBao never keeps Bjørn from starting.
+            - secretRef:
+                name: {{ .Release.Name }}-homebox
+                optional: true
+            {{- end }}
             {{- if .Values.wallos.enabled }}
             # Wallos API key, used only through /opt/data/scripts/wallos/subs.py
             - secretRef:
@@ -78,6 +88,14 @@ spec:
               mountPath: /opt/data/skills/productivity/email-aliases
               readOnly: true
             {{- end }}
+            {{- if .Values.homebox.enabled }}
+            - name: homebox-scripts
+              mountPath: /opt/data/scripts/homebox
+              readOnly: true
+            - name: skill-home-inventory
+              mountPath: /opt/data/skills/productivity/home-inventory
+              readOnly: true
+            {{- end }}
             {{- if .Values.wallos.enabled }}
             - name: wallos-scripts
               mountPath: /opt/data/scripts/wallos
@@ -89,6 +107,14 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
+        {{- if .Values.homebox.enabled }}
+        - name: homebox-scripts
+          configMap:
+            name: {{ .Release.Name }}-homebox
+        - name: skill-home-inventory
+          configMap:
+            name: {{ .Release.Name }}-skill-home-inventory
+        {{- end }}
         {{- if .Values.wallos.enabled }}
         - name: wallos-scripts
           configMap:

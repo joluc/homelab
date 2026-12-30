@@ -1,0 +1,18 @@
+# Only Traefik and the Homepage widget may reach Homebox. Bjørn's API key (hermes-agent) then
+# has to go through Traefik, where templates/agent-route.yaml decides what it may do.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  podSelector:
+    matchLabels:
+      app: {{ .Release.Name }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: traefik}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: homepage}
+      ports: [{protocol: TCP, port: 7745}]

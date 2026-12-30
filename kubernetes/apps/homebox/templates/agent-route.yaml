@@ -1,0 +1,46 @@
+# API keys (hb_...) have the whole account's rights, wipe-inventory and account deletion included.
+# The web UI never sends them (it uses session tokens), so:
+#  - on the public host a request with an hb_ key is refused;
+#  - Bjørn uses the in-cluster host {{ .Values.agentHost }} (only reachable through Traefik's
+#    Service, not via Caddy), which passes only the routes his wrapper needs: read items, locations
+#    and tags, create items, locations and tags, update items. No DELETE, attachments, import,
+#    export, actions, users or keys.
+# Keep each match on one line: Traefik silently drops rules with newlines.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: {{ .Release.Name }}-deny
+spec:
+  ipAllowList:
+    sourceRange:
+      - 255.255.255.255/32
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: {{ .Release.Name }}-api-keys
+spec:
+  entryPoints: [web]
+  routes:
+    - kind: Rule
+      match: Host(`{{ .Values.host }}`) && HeaderRegexp(`Authorization`, `hb_`)
+      priority: 1000
+      middlewares:
+        - name: {{ .Release.Name }}-deny
+      services:
+        - name: {{ .Release.Name }}
+          port: 80
+    - kind: Rule
+      match: Host(`{{ .Values.agentHost }}`) && ((Method(`GET`) && PathRegexp(`^/api/v1/(entities(/[0-9a-f-]{36})?|entities/tree|entity-types|tags|groups/statistics)$`)) || (Method(`POST`) && PathRegexp(`^/api/v1/(entities|tags)$`)) || (Method(`PUT`) && PathRegexp(`^/api/v1/entities/[0-9a-f-]{36}$`)))
+      priority: 1000
+      services:
+        - name: {{ .Release.Name }}
+          port: 80
+    - kind: Rule
+      match: Host(`{{ .Values.agentHost }}`)
+      priority: 900
+      middlewares:
+        - name: {{ .Release.Name }}-deny
+      services:
+        - name: {{ .Release.Name }}
+          port: 80

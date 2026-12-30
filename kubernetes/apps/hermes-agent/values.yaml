@@ -58,6 +58,13 @@ aliases:
 # subscriptions skill (Wallos, subs.joluc.de). Key in OpenBao secret/apps/hermes-agent WALLOS_API_KEY.
 # Through Traefik, not the wallos Service: the ingress blocks admin/users/data and the NetworkPolicy
 # only admits Traefik.
+# home-inventory skill (Homebox, stuff.joluc.de). Key in OpenBao secret/apps/hermes-agent HOMEBOX_API_KEY
+# (Homebox API key "bjorn"). Through Traefik's agent-only host, see the homebox chart's agent-route.yaml.
+homebox:
+  enabled: true
+  url: http://traefik.traefik.svc
+  host: homebox-agent.internal
+
 wallos:
   enabled: true
   url: http://traefik.traefik.svc

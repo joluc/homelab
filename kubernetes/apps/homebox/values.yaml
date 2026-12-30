@@ -5,6 +5,9 @@ image:
 # Public, login only via Pocket ID (subdomain list in ansible playbook 03).
 host: stuff.joluc.de
 
+# In-cluster only host for Bjørn's API key (templates/agent-route.yaml). Not in Caddy or DNS.
+agentHost: homebox-agent.internal
+
 nodeSelector:
   node-role.kubernetes.io/worker: "true"
 
