@@ -39,6 +39,8 @@ metadata:
 data:
   subs.py: |-
 {{ .Files.Get "files/wallos/subs.py" | indent 4 }}
+  due.py: |-
+{{ .Files.Get "files/wallos/due.py" | indent 4 }}
 ---
 apiVersion: v1
 kind: ConfigMap

@@ -37,6 +37,15 @@ Output is JSON; answer in plain words.
 - Check `list --search <name>` first so you don't add a duplicate; if it exists, offer to update it instead.
 - Confirm in one line what you saved: `Netflix, €13.99 monthly, next 5 Jan, Entertainment.`
 
+## Reminders (cron job "subscription-reminders")
+A daily monitor script (`wallos/due.py`, no agent) lists what needs attention; you are only woken when that list changes. Lines:
+- `RENEWS <date> <name> <price> every <cycle> id=<id>`: a yearly or one-off payment is due within 7 days.
+- `NOTICE <deadline> <name> renews <date>, notice <period> id=<id>`: last day to cancel before it renews again, worked out from the notice period in its notes. A deadline of today or tomorrow is urgent; say so first.
+
+Report only lines that are new in the diff, in one short message, e.g. `Kfz-Steuer €98 is due on 27 Jan.` or `ADAC Auslandskrankenschutz: last day to cancel is 30 Dec (renews 30 Jan, 1 month notice). Keep it?` Lines that only disappeared (paid, cancelled) need no message. Nothing new, or only an ERROR line that was already reported: reply exactly [SILENT]. A new ERROR line: one short message that the Wallos check fails.
+
+When he answers (keep, cancel, price changed), act with the commands above. Cancelling the contract itself is his job; you mark it `--inactive --cancel <date>` once he says it is done.
+
 ## Limits
 - There is no delete. A cancelled subscription is marked `--inactive` with `--cancel <date>`, so the history stays. If he really wants it gone, he deletes it in the web UI.
 - Admin, users, API keys and import/export are not available to you (blocked at the ingress too).
