@@ -1,0 +1,4 @@
+apiVersion: v2
+name: smokeping-prober
+version: 1.0.0
+description: Continuous pings from home (pi-01) for latency, jitter and packet loss of the home internet

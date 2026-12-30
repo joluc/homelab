@@ -1,0 +1,32 @@
+image:
+  repository: quay.io/superq/smokeping-prober
+  tag: v0.12.0
+
+# Wired (eth0), always on, on the home LAN: measures the home connection, not the VPS
+# (the blackbox exporter runs on control-01).
+nodeSelector:
+  kubernetes.io/hostname: pi-01
+
+# Finer than the defaults (which jump 12.8 -> 25.6 ms) so jitter between 1 and 100 ms is visible.
+buckets: "0.0005,0.001,0.002,0.003,0.004,0.005,0.0075,0.01,0.0125,0.015,0.0175,0.02,0.025,0.03,0.035,0.04,0.05,0.06,0.08,0.1,0.15,0.2,0.3,0.5,1,2"
+
+# One ping per second per target. Grouped so the dashboard can tell LAN, internet and tunnel apart.
+targets:
+  - hosts:
+      - 192.168.1.1      # Express-7 gateway: LAN baseline
+      - 1.1.1.1          # Cloudflare
+      - 8.8.8.8          # Google
+      - 9.9.9.9          # Quad9
+      - 159.195.63.121   # control-01 public IP: home -> VPS over the internet
+      - 100.97.29.99     # control-01 via the Express-7 Tailscale subnet router (cluster lifeline)
+    interval: 1s
+    network: ip4
+    protocol: udp        # unprivileged ICMP (ping socket), see ping_group_range in the deployment
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 24Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
