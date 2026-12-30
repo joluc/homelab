@@ -31,7 +31,11 @@ resources:
 
 # One entry per file under /app/config. Secrets never go here: write
 # {{HOMEPAGE_VAR_NAME}} and put HOMEPAGE_VAR_NAME into OpenBao at secret/apps/homepage
-# (see docs/adding-a-service.md). Icons: https://dashboard-icons.dev names or mdi-*.
+# (see docs/adding-a-service.md), then restart the deployment.
+# Icons: dashboard-icons names (x.svg), selfh.st (sh-x.svg), Material (mdi-x).
+# namespace + podSelector on a service shows its pod status, CPU and memory (read-only RBAC).
+# Required since v2.11: every file in /app/src/skeleton/ of the image must be listed here,
+# otherwise Homepage tries to copy it into the read-only /app/config and shows "API Error".
 config:
   settings.yaml: |
     title: joluc homelab
@@ -39,20 +43,28 @@ config:
     color: slate
     headerStyle: clean
     hideVersion: true
+    statusStyle: dot
+    showStats: false
     layout:
       Apps:
         style: row
         columns: 4
-      Media:
+      Media & Home:
         style: row
         columns: 4
       Network:
+        style: row
+        columns: 4
+      Health:
         style: row
         columns: 4
       Admin:
         style: row
         columns: 4
       Observability:
+        style: row
+        columns: 4
+      Copenhagen:
         style: row
         columns: 4
 
@@ -72,6 +84,20 @@ config:
           cpu: true
           memory: true
           showLabel: true
+    - openmeteo:
+        label: Copenhagen
+        latitude: 55.67
+        longitude: 12.56
+        timezone: Europe/Copenhagen
+        units: metric
+        cache: 15
+    - openmeteo:
+        label: Leipzig
+        latitude: 51.33
+        longitude: 12.37
+        timezone: Europe/Berlin
+        units: metric
+        cache: 15
     - datetime:
         text_size: md
         format:
@@ -88,56 +114,104 @@ config:
             href: https://docs.joluc.de
             icon: paperless-ngx.svg
             description: Documents
+            namespace: paperless
+            podSelector: app=paperless-main
         - Nextcloud:
             href: https://nextcloud.joluc.de
             icon: nextcloud.svg
             description: Files
+            namespace: nextcloud
+            podSelector: app.kubernetes.io/instance=nextcloud,app.kubernetes.io/component=app
+            widget:
+              type: nextcloud
+              url: https://nextcloud.joluc.de
+              key: "{{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}"
+              fields: [freespace, activeusers, numfiles, numshares]
         - HedgeDoc:
             href: https://notes.joluc.de
             icon: hedgedoc.svg
             description: Notes
+            namespace: hedgedoc
+            podSelector: app=hedgedoc
         - Vikunja:
             href: https://todo.joluc.de
             icon: vikunja.svg
             description: Tasks
+            namespace: vikunja
+            podSelector: app.kubernetes.io/instance=vikunja
         - Spliit:
             href: https://spliit.joluc.de
-            icon: mdi-cash-multiple
+            icon: spliit.svg
             description: Shared expenses
+            namespace: spliit
+            podSelector: app=spliit
         - Paste:
             href: https://paste.joluc.de
-            icon: mdi-content-paste
-            description: MicroBin
+            icon: microbin.png
+            description: MicroBin, expiring notes
+            namespace: microbin
+            podSelector: app=microbin
         - addy.io:
             href: https://alias.joluc.de
-            icon: addy-io.svg
+            icon: anonaddy.svg
             description: Email aliases
+            namespace: addy
+            podSelector: app.kubernetes.io/instance=addy
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 60000
+              metrics:
+                - label: Aliases
+                  query: sum(addy_aliases)
+                - label: Mails 24h
+                  query: round(sum(increase(addy_emails_total[24h])))
+                - label: Failed
+                  query: sum(addy_failed_deliveries) or vector(0)
         - n8n:
             href: https://n8n.joluc.de
             icon: n8n.svg
             description: Automation
-    - Media:
+            namespace: n8n
+            podSelector: app=n8n
+
+    - Media & Home:
         - Immich:
             href: https://photos.joluc.de
             icon: immich.svg
             description: Photos
+            namespace: immich
+            podSelector: app.kubernetes.io/instance=immich
         - Jellyfin:
             href: https://kino.joluc.de
             icon: jellyfin.svg
-            description: Movies
+            description: Movies (NAS)
         - Home Assistant:
             href: https://ha.joluc.de
             icon: home-assistant.svg
             description: Home
+            namespace: home-assistant
+            podSelector: app.kubernetes.io/instance=home-assistant
         - Synology:
             href: https://nas.joluc.de
             icon: synology.svg
             description: NAS
+        - Minecraft:
+            icon: minecraft.svg
+            description: Java, minecraft.joluc.de:25565
+            namespace: minecraft-java
+            podSelector: app=minecraft-java
+            widget:
+              type: minecraft
+              url: udp://minecraft-java.minecraft-java.svc:25565
+
     - Network:
         - AdGuard Home:
             href: https://dns.joluc.de
             icon: adguard-home.svg
             description: LAN DNS
+            namespace: adguard-home
+            podSelector: app=adguard-home
             widget:
               type: adguard
               url: http://192.168.1.192:3000
@@ -147,36 +221,103 @@ config:
             href: https://192.168.1.1
             icon: unifi.svg
             description: Express-7 (LAN only)
+            widget:
+              type: unifi
+              url: https://192.168.1.1
+              key: "{{HOMEPAGE_VAR_UNIFI_KEY}}"
+              fields: [uptime, wan, lan_users, wlan_users]
         - Uptime Kuma:
             href: https://status.joluc.de
             icon: uptime-kuma.svg
             description: Status page
+            namespace: uptime-kuma
+            podSelector: app=uptime-kuma
+
+    - Health:
+        - Cluster:
+            href: https://alertmanager.joluc.de
+            icon: mdi-heart-pulse
+            description: Alerts, probes, nodes, backups
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 30000
+              metrics:
+                - label: Alerts firing
+                  query: count(ALERTS{alertstate="firing",severity=~"warning|critical"}) or vector(0)
+                - label: Sites down
+                  query: count(probe_success == 0) or vector(0)
+                - label: Nodes ready
+                  query: count(kube_node_status_condition{condition="Ready",status="true"} == 1)
+                - label: Backups failed
+                  query: count(k8up_schedule_last_job_succeeded == 0) or vector(0)
+        - Storage:
+            href: https://grafana.joluc.de
+            icon: mdi-database
+            description: Postgres and Prometheus
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 300000
+              metrics:
+                - label: Postgres
+                  query: sum(pg_database_size_bytes)
+                  format:
+                    type: bytes
+                - label: Series
+                  query: prometheus_tsdb_head_series
+                  format:
+                    type: number
+        - Watchtower:
+            href: https://watch.joluc.de
+            icon: gatus.svg
+            description: Outside monitoring (Gatus)
+
     - Admin:
         - Argo CD:
             href: https://argocd.joluc.de
             icon: argo-cd.svg
             description: GitOps
+            namespace: argocd
+            podSelector: app.kubernetes.io/instance=argocd
         - OpenBao:
             href: https://secrets.joluc.de
-            icon: mdi-lock
+            icon: openbao.svg
             description: Secrets
+            namespace: openbao
+            podSelector: app.kubernetes.io/instance=openbao
         - Pocket ID:
             href: https://auth.joluc.de
             icon: pocket-id.svg
             description: Identity
+            namespace: pocket-id
+            podSelector: app=pocket-id
         - Plausible:
             href: https://analytics.joluc.de
             icon: plausible.svg
             description: Web analytics
+            namespace: plausible
+            podSelector: app=plausible
+        - Website preview:
+            href: https://preview.joluc.de
+            icon: hugo.svg
+            description: Next joluc.de
+            namespace: website-preview
+            podSelector: app=website-preview
+
     - Observability:
         - Grafana:
             href: https://grafana.joluc.de
             icon: grafana.svg
             description: Dashboards
+            namespace: kube-prometheus-stack
+            podSelector: app.kubernetes.io/name=grafana
         - Prometheus:
             href: https://prometheus.joluc.de
             icon: prometheus.svg
             description: Metrics
+            namespace: kube-prometheus-stack
+            podSelector: app.kubernetes.io/instance=kube-prometheus-stack-prometheus
             widget:
               type: prometheus
               url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
@@ -184,14 +325,74 @@ config:
             href: https://alertmanager.joluc.de
             icon: alertmanager.svg
             description: Alerts
+            namespace: kube-prometheus-stack
+            podSelector: app.kubernetes.io/instance=kube-prometheus-stack-alertmanager
+        - Thanos:
+            href: https://thanos.joluc.de
+            icon: thanos.svg
+            description: Long-term metrics
+            namespace: thanos
+            podSelector: app.kubernetes.io/instance=thanos
         - Perses:
             href: https://perses.joluc.de
-            icon: mdi-chart-box
+            icon: sh-perses.svg
             description: GitOps dashboards
-        - Watchtower:
-            href: https://watch.joluc.de
-            icon: gatus.svg
-            description: Outside monitoring
+            namespace: perses
+            podSelector: app.kubernetes.io/instance=perses
+        - Logs:
+            href: https://logs.joluc.de
+            icon: opensearch.svg
+            description: OpenSearch Dashboards
+            namespace: opensearch
+            podSelector: opensearch.org/opensearch-cluster=opensearch
+        - Pyroscope:
+            href: https://pyroscope.joluc.de
+            icon: sh-grafana-pyroscope.svg
+            description: Profiling
+            namespace: pyroscope
+            podSelector: app.kubernetes.io/instance=pyroscope
+
+    - Copenhagen:
+        - Metro:
+            href: https://m.dk
+            icon: mdi-subway-variant
+            description: Trains running per line
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 60000
+              metrics:
+                - label: M1
+                  query: sum(cph_metro_active_services{line="M1"})
+                - label: M2
+                  query: sum(cph_metro_active_services{line="M2"})
+                - label: M3
+                  query: sum(cph_metro_active_services{line="M3"})
+                - label: M4
+                  query: sum(cph_metro_active_services{line="M4"})
+        - Beaches:
+            href: https://grafana.joluc.de
+            icon: mdi-waves
+            description: Water temperature
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 300000
+              metrics:
+                - label: Warmest
+                  query: max(badevand_water_temperature_celsius)
+                  format:
+                    type: number
+                    suffix: " °C"
+                    options:
+                      maximumFractionDigits: 1
+                - label: Coldest
+                  query: min(badevand_water_temperature_celsius)
+                  format:
+                    type: number
+                    suffix: " °C"
+                    options:
+                      maximumFractionDigits: 1
 
   bookmarks.yaml: |
     - Code:
@@ -202,6 +403,4 @@ config:
   custom.css: ""
   custom.js: ""
   docker.yaml: ""
-  # Required since v2.11 (copied from the skeleton otherwise, which fails: /app/config is read-only).
-  # Keep this list in sync with /app/src/skeleton/ in the image after upgrades.
   proxmox.yaml: ""
