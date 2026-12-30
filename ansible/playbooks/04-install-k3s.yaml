@@ -14,7 +14,12 @@
         dest: /etc/rancher/k3s/config.yaml
         content: |
           # K3s server configuration
-          write-kubeconfig-mode: "644"
+          # Admin kubeconfig root-only: host services (Caddy, Postfix) must not read cluster-admin.
+          write-kubeconfig-mode: "600"
+          # Secrets encrypted at rest in the datastore (key in /var/lib/rancher/k3s/server/cred/,
+          # so a copy of state.db alone no longer exposes them). Existing cluster: enabled with
+          # `k3s secrets-encrypt enable`, restart, `rotate-keys`, restart (2026-12-30).
+          secrets-encryption: true
           disable:
             - traefik
           node-ip: 100.97.29.99
