@@ -68,7 +68,7 @@ def dashboard(project, name, title, rows, variables=None, duration="6h"):
         for i, (panel, w, h) in enumerate(items):
             if x + w > 24:
                 x, y = 0, y + h
-            key = f"{r}_{i}"
+            key = f"r{r}p{i}"  # not "0_8": Go YAML reads that as a number, Perses then misses the panel
             panels[key] = panel
             grid.append({"x": x, "y": y, "width": w, "height": h, "content": {"$ref": f"#/spec/panels/{key}"}})
             x += w

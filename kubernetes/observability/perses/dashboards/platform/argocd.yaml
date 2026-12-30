@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -31,7 +31,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: count(argocd_app_info)
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -56,7 +56,7 @@ spec:
               spec:
                 datasource: *id001
                 query: count(argocd_app_info{sync_status!="Synced"}) or vector(0)
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -81,7 +81,7 @@ spec:
               spec:
                 datasource: *id001
                 query: count(argocd_app_info{health_status!="Healthy"}) or vector(0)
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -100,7 +100,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(increase(argocd_app_sync_total[24h]))
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -125,7 +125,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(increase(argocd_app_sync_total{phase=~"Error|Failed"}[24h])) or vector(0)
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -144,7 +144,7 @@ spec:
               spec:
                 datasource: *id001
                 query: histogram_quantile(0.95, sum by (le) (rate(argocd_app_reconcile_bucket[15m])))
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -169,7 +169,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (name, sync_status, health_status) (argocd_app_info{sync_status!="Synced"} or argocd_app_info{health_status!="Healthy"})
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -208,37 +208,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -251,10 +251,10 @@ spec:
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 12
         y: 0
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'

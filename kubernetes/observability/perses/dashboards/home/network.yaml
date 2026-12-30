@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -37,7 +37,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: max(unpoller_controller_up)
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -56,7 +56,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(unpoller_device_stations)
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -75,7 +75,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_device_uptime_seconds{name="Express 7"})
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -94,7 +94,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(increase(unpoller_site_internet_drops_total[24h]))
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -114,7 +114,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_download_mbps) * 1e6 / 8
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -133,7 +133,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_upload_mbps) * 1e6 / 8
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -161,7 +161,7 @@ spec:
               spec:
                 datasource: *id001
                 query: time() - max(unpoller_speedtest_timestamp_seconds) / 1000
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -180,7 +180,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_latency_ms) / 1000
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -215,7 +215,7 @@ spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_upload_mbps)
                 seriesNameFormat: up
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -249,7 +249,7 @@ spec:
                 datasource: *id001
                 query: sum(unpoller_site_transmit_rate_bytes)
                 seriesNameFormat: tx
-    '2_1':
+    r2p1:
       kind: Panel
       spec:
         display:
@@ -275,7 +275,7 @@ spec:
                 datasource: *id001
                 query: max(unpoller_site_latency_seconds)
                 seriesNameFormat: latency
-    '2_2':
+    r2p2:
       kind: Panel
       spec:
         display:
@@ -301,7 +301,7 @@ spec:
                 datasource: *id001
                 query: sum by (name, port_num) (rate(unpoller_device_port_receive_bytes_total[5m]))
                 seriesNameFormat: '{{name}} port {{port_num}}'
-    '2_3':
+    r2p3:
       kind: Panel
       spec:
         display:
@@ -327,7 +327,7 @@ spec:
                 datasource: *id001
                 query: sum by (name, port_num) (rate(unpoller_device_port_transmit_bytes_total[5m]))
                 seriesNameFormat: '{{name}} port {{port_num}}'
-    '3_0':
+    r3p0:
       kind: Panel
       spec:
         display:
@@ -353,7 +353,7 @@ spec:
                 datasource: *id001
                 query: max by (name) (unpoller_device_cpu_utilization_ratio)
                 seriesNameFormat: '{{name}}'
-    '3_1':
+    r3p1:
       kind: Panel
       spec:
         display:
@@ -379,7 +379,7 @@ spec:
                 datasource: *id001
                 query: max by (name) (unpoller_device_memory_utilization_ratio)
                 seriesNameFormat: '{{name}}'
-    '3_2':
+    r3p2:
       kind: Panel
       spec:
         display:
@@ -405,7 +405,7 @@ spec:
                 datasource: *id001
                 query: max by (radio) (unpoller_device_radio_channel_utilization_total_ratio)
                 seriesNameFormat: '{{radio}}'
-    '4_0':
+    r4p0:
       kind: Panel
       spec:
         display:
@@ -434,7 +434,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (name, ap_name, radio_proto, essid) (unpoller_client_radio_signal_db)
-    '4_1':
+    r4p1:
       kind: Panel
       spec:
         display:
@@ -472,37 +472,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -515,19 +515,19 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 8
         y: 0
         width: 16
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'
   - kind: Grid
     spec:
       display:
@@ -540,25 +540,25 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/r2p1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/r2p2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_3'
+          $ref: '#/spec/panels/r2p3'
   - kind: Grid
     spec:
       display:
@@ -571,19 +571,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_0'
+          $ref: '#/spec/panels/r3p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_1'
+          $ref: '#/spec/panels/r3p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_2'
+          $ref: '#/spec/panels/r3p2'
   - kind: Grid
     spec:
       display:
@@ -596,10 +596,10 @@ spec:
         width: 12
         height: 12
         content:
-          $ref: '#/spec/panels/4_0'
+          $ref: '#/spec/panels/r4p0'
       - x: 12
         y: 0
         width: 12
         height: 12
         content:
-          $ref: '#/spec/panels/4_1'
+          $ref: '#/spec/panels/r4p1'

@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -31,7 +31,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: sum(rate(traefik_entrypoint_requests_total[5m]))
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -59,7 +59,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(rate(traefik_entrypoint_requests_total{code=~"5.."}[5m])) / sum(rate(traefik_entrypoint_requests_total[5m]))
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -78,7 +78,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(traefik_open_connections)
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -97,7 +97,7 @@ spec:
               spec:
                 datasource: *id001
                 query: histogram_quantile(0.95, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket[5m])))
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -122,7 +122,7 @@ spec:
               spec:
                 datasource: *id001
                 query: min(traefik_config_last_reload_success)
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -141,7 +141,7 @@ spec:
               spec:
                 datasource: *id001
                 query: count(count by (service) (traefik_service_requests_total))
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -167,7 +167,7 @@ spec:
                 datasource: *id001
                 query: sum by (service) (rate(traefik_service_requests_total[5m]))
                 seriesNameFormat: '{{service}}'
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -193,7 +193,7 @@ spec:
                 datasource: *id001
                 query: sum by (service) (rate(traefik_service_requests_total{code=~"5.."}[5m])) > 0
                 seriesNameFormat: '{{service}}'
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -219,7 +219,7 @@ spec:
                 datasource: *id001
                 query: histogram_quantile(0.95, sum by (service, le) (rate(traefik_service_request_duration_seconds_bucket[5m])))
                 seriesNameFormat: '{{service}}'
-    '1_3':
+    r1p3:
       kind: Panel
       spec:
         display:
@@ -258,37 +258,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -301,22 +301,22 @@ spec:
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 12
         y: 0
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 0
         y: 10
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'
       - x: 12
         y: 10
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/1_3'
+          $ref: '#/spec/panels/r1p3'

@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -40,7 +40,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: max(systemStatus)
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -67,7 +67,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(temperature)
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -86,7 +86,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(cpuUtilization)
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -105,7 +105,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(memUtilization)
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -133,7 +133,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(powerStatus) + max(systemFanStatus) + max(cpuFanStatus) - 2
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -153,7 +153,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(upgradeAvailable)
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -178,7 +178,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (raidName) (raidStatus)
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -204,7 +204,7 @@ spec:
                 datasource: *id001
                 query: 1 - max by (raidName) (raidFreeSize) / max by (raidName) (raidTotalSize)
                 seriesNameFormat: '{{raidName}}'
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -230,7 +230,7 @@ spec:
                 datasource: *id001
                 query: max by (diskID) (diskTemperature)
                 seriesNameFormat: '{{diskID}}'
-    '2_1':
+    r2p1:
       kind: Panel
       spec:
         display:
@@ -257,7 +257,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (diskID, diskModel) (diskHealthStatus)
-    '2_2':
+    r2p2:
       kind: Panel
       spec:
         display:
@@ -283,7 +283,7 @@ spec:
                 datasource: *id001
                 query: sum by (storageIODevice) (rate(storageIONReadX[5m]))
                 seriesNameFormat: '{{storageIODevice}}'
-    '2_3':
+    r2p3:
       kind: Panel
       spec:
         display:
@@ -322,37 +322,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -365,13 +365,13 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 8
         y: 0
         width: 16
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
   - kind: Grid
     spec:
       display:
@@ -384,22 +384,22 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/r2p1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/r2p2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/2_3'
+          $ref: '#/spec/panels/r2p3'

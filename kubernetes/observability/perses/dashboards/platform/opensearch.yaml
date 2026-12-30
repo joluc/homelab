@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -40,7 +40,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: max(opensearch_cluster_status)
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -59,7 +59,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(opensearch_cluster_nodes_number)
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -78,7 +78,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(opensearch_cluster_shards_number)
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -97,7 +97,7 @@ spec:
               spec:
                 datasource: *id001
                 query: min(opensearch_cluster_shards_active_percent)
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -116,7 +116,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(opensearch_cluster_pending_tasks_number)
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -143,7 +143,7 @@ spec:
               spec:
                 datasource: *id001
                 query: min(opensearch_fs_total_available_bytes / opensearch_fs_total_total_bytes)
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -169,7 +169,7 @@ spec:
                 datasource: *id001
                 query: max by (node) (opensearch_jvm_mem_heap_used_percent)
                 seriesNameFormat: '{{node}}'
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -195,7 +195,7 @@ spec:
                 datasource: *id001
                 query: max by (node) (opensearch_fs_total_available_bytes)
                 seriesNameFormat: '{{node}}'
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -242,37 +242,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -285,16 +285,16 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'

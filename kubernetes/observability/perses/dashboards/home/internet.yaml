@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -38,7 +38,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: max(unpoller_device_wan_status)
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -66,7 +66,7 @@ spec:
               spec:
                 datasource: *id001
                 query: avg(sum by (host) (rate(smokeping_response_duration_seconds_sum{host=~"1.1.1.1|8.8.8.8"}[15m])) / sum by (host) (rate(smokeping_response_duration_seconds_count{host=~"1.1.1.1|8.8.8.8"}[15m])))
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -94,7 +94,7 @@ spec:
               spec:
                 datasource: *id001
                 query: avg(histogram_quantile(0.95, sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{host=~"1.1.1.1|8.8.8.8"}[15m]))) - histogram_quantile(0.5, sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{host=~"1.1.1.1|8.8.8.8"}[15m]))))
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -123,7 +123,7 @@ spec:
               spec:
                 datasource: *id001
                 query: avg(1 - sum by (host) (rate(smokeping_response_duration_seconds_count{host=~"1.1.1.1|8.8.8.8"}[15m])) / sum by (host) (rate(smokeping_requests_total{host=~"1.1.1.1|8.8.8.8"}[15m])))
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -151,7 +151,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum by (host) (rate(smokeping_response_duration_seconds_sum{host="192.168.1.1"}[15m])) / sum by (host) (rate(smokeping_response_duration_seconds_count{host="192.168.1.1"}[15m]))
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -180,7 +180,7 @@ spec:
               spec:
                 datasource: *id001
                 query: 1 - sum by (host) (rate(smokeping_response_duration_seconds_count{host="100.97.29.99"}[15m])) / sum by (host) (rate(smokeping_requests_total{host="100.97.29.99"}[15m]))
-    '0_6':
+    r0p6:
       kind: Panel
       spec:
         display:
@@ -208,7 +208,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(increase(unpoller_site_internet_drops_total[24h]))
-    '0_7':
+    r0p7:
       kind: Panel
       spec:
         display:
@@ -227,7 +227,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_device_wan_uptime_stats_uptime_seconds)
-    0_8:
+    r0p8:
       kind: Panel
       spec:
         display:
@@ -246,7 +246,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_device_wan_receive_rate_bytes{port="eth1"})
-    0_9:
+    r0p9:
       kind: Panel
       spec:
         display:
@@ -265,7 +265,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_device_wan_transmit_rate_bytes{port="eth1"})
-    '0_10':
+    r0p10:
       kind: Panel
       spec:
         display:
@@ -285,7 +285,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_download_mbps) * 1e6 / 8
-    '0_11':
+    r0p11:
       kind: Panel
       spec:
         display:
@@ -304,7 +304,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_upload_mbps) * 1e6 / 8
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -332,7 +332,7 @@ spec:
                   "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
                   "target", "control-01 (Tailscale)", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -360,7 +360,7 @@ spec:
                   "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
                   "target", "control-01 (Tailscale)", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -388,7 +388,7 @@ spec:
                   sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{}[15m]))), "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google",
                   "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"), "target", "control-01 (Tailscale)", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
-    '1_3':
+    r1p3:
       kind: Panel
       spec:
         display:
@@ -416,7 +416,7 @@ spec:
                   "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
                   "target", "control-01 (Tailscale)", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -433,7 +433,7 @@ spec:
               | control-01 (Tailscale) | control-01 (internet) | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
 
               Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings).
-    '3_0':
+    r3p0:
       kind: Panel
       spec:
         display:
@@ -459,7 +459,7 @@ spec:
                 datasource: *id001
                 query: max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds)
                 seriesNameFormat: '{{monitor_type}} {{target}}'
-    '3_1':
+    r3p1:
       kind: Panel
       spec:
         display:
@@ -485,7 +485,7 @@ spec:
                 datasource: *id001
                 query: min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent)
                 seriesNameFormat: '{{monitor_type}} {{target}}'
-    '3_2':
+    r3p2:
       kind: Panel
       spec:
         display:
@@ -527,7 +527,7 @@ spec:
                 datasource: *id001
                 query: sum(increase(unpoller_device_wan_receive_dropped_total{port="eth1"}[1h]) + increase(unpoller_device_wan_transmit_dropped_total{port="eth1"}[1h]))
                 seriesNameFormat: WAN dropped
-    '4_0':
+    r4p0:
       kind: Panel
       spec:
         display:
@@ -561,7 +561,7 @@ spec:
                 datasource: *id001
                 query: max(unpoller_device_wan_transmit_rate_bytes{port="eth1"})
                 seriesNameFormat: up
-    '4_1':
+    r4p1:
       kind: Panel
       spec:
         display:
@@ -603,7 +603,7 @@ spec:
                 datasource: *id001
                 query: max(unpoller_speedtest_latency_ms)
                 seriesNameFormat: latency ms
-    '5_0':
+    r5p0:
       kind: Panel
       spec:
         display:
@@ -629,7 +629,7 @@ spec:
                 datasource: *id001
                 query: avg by (upstream) (adguard_top_upstreams_avg_response_time_seconds)
                 seriesNameFormat: '{{upstream}}'
-    '5_1':
+    r5p1:
       kind: Panel
       spec:
         display:
@@ -668,73 +668,73 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
       - x: 0
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_6'
+          $ref: '#/spec/panels/r0p6'
       - x: 4
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_7'
+          $ref: '#/spec/panels/r0p7'
       - x: 8
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_8'
+          $ref: '#/spec/panels/r0p8'
       - x: 12
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_9'
+          $ref: '#/spec/panels/r0p9'
       - x: 16
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_10'
+          $ref: '#/spec/panels/r0p10'
       - x: 20
         y: 4
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_11'
+          $ref: '#/spec/panels/r0p11'
   - kind: Grid
     spec:
       display:
@@ -747,25 +747,25 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_3'
+          $ref: '#/spec/panels/r1p3'
   - kind: Grid
     spec:
       display:
@@ -778,7 +778,7 @@ spec:
         width: 24
         height: 6
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
   - kind: Grid
     spec:
       display:
@@ -791,19 +791,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_0'
+          $ref: '#/spec/panels/r3p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_1'
+          $ref: '#/spec/panels/r3p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/3_2'
+          $ref: '#/spec/panels/r3p2'
   - kind: Grid
     spec:
       display:
@@ -816,13 +816,13 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/4_0'
+          $ref: '#/spec/panels/r4p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/4_1'
+          $ref: '#/spec/panels/r4p1'
   - kind: Grid
     spec:
       display:
@@ -835,10 +835,10 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/5_0'
+          $ref: '#/spec/panels/r5p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/5_1'
+          $ref: '#/spec/panels/r5p1'

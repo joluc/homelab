@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -31,7 +31,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: sum(addy_aliases{state="active"})
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -50,7 +50,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(addy_emails_total{type="forwarded"})
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -75,7 +75,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(addy_failed_deliveries)
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -94,7 +94,7 @@ spec:
               spec:
                 datasource: *id001
                 query: time() - max(addy_last_email_timestamp_seconds)
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -119,7 +119,7 @@ spec:
               spec:
                 datasource: *id001
                 query: probe_success{service="addy-smtp"}
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -146,7 +146,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sum(postfix_showq_queue_depth)
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -175,7 +175,7 @@ spec:
                 datasource: *id001
                 query: sum by (type) (increase(addy_emails_total[1h]))
                 seriesNameFormat: '{{type}}'
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -209,7 +209,7 @@ spec:
                 datasource: *id001
                 query: sum(rate(postfix_smtpd_messages_rejected_total[5m]))
                 seriesNameFormat: rejected
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -238,7 +238,7 @@ spec:
                 datasource: *id001
                 query: sum by (type) (increase(rspamd_actions_total[1h]))
                 seriesNameFormat: '{{type}}'
-    '1_3':
+    r1p3:
       kind: Panel
       spec:
         display:
@@ -272,7 +272,7 @@ spec:
                 datasource: *id001
                 query: sum(rate(postfix_smtp_deferred_messages_total[5m]))
                 seriesNameFormat: deferred
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -297,7 +297,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(probe_success{job="probe/blackbox-exporter/webhosting-imaps"})
-    '2_1':
+    r2p1:
       kind: Panel
       spec:
         display:
@@ -322,7 +322,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max(probe_success{job="probe/blackbox-exporter/webhosting-smtps"})
-    '2_2':
+    r2p2:
       kind: Panel
       spec:
         display:
@@ -351,7 +351,7 @@ spec:
               spec:
                 datasource: *id001
                 query: min(probe_ssl_earliest_cert_expiry{service="webhosting-mail"} - time()) / 86400
-    '2_3':
+    r2p3:
       kind: Panel
       spec:
         display:
@@ -390,37 +390,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -433,25 +433,25 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/1_3'
+          $ref: '#/spec/panels/r1p3'
   - kind: Grid
     spec:
       display:
@@ -464,22 +464,22 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/r2p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/r2p2'
       - x: 12
         y: 0
         width: 12
         height: 4
         content:
-          $ref: '#/spec/panels/2_3'
+          $ref: '#/spec/panels/r2p3'

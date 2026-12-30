@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -32,7 +32,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: sum(probe_success{group!="webhosting"})
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -57,7 +57,7 @@ spec:
               spec:
                 datasource: *id001
                 query: count(probe_success{group!="webhosting"} == 0) or vector(0)
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -82,7 +82,7 @@ spec:
               spec:
                 datasource: *id001
                 query: probe_success{service="express7-subnet-router"}
-    '0_3':
+    r0p3:
       kind: Panel
       spec:
         display:
@@ -107,7 +107,7 @@ spec:
               spec:
                 datasource: *id001
                 query: probe_success{service="addy-smtp"}
-    '0_4':
+    r0p4:
       kind: Panel
       spec:
         display:
@@ -132,7 +132,7 @@ spec:
               spec:
                 datasource: *id001
                 query: probe_success{service="adguard-dns"}
-    '0_5':
+    r0p5:
       kind: Panel
       spec:
         display:
@@ -161,7 +161,7 @@ spec:
               spec:
                 datasource: *id001
                 query: min(probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -186,7 +186,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (instance) (probe_success{group!="webhosting"})
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -211,7 +211,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sort(min by (instance) (probe_ssl_earliest_cert_expiry{group!="webhosting"} - time()) / 86400)
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -250,37 +250,37 @@ spec:
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 8
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
       - x: 12
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_3'
+          $ref: '#/spec/panels/r0p3'
       - x: 16
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_4'
+          $ref: '#/spec/panels/r0p4'
       - x: 20
         y: 0
         width: 4
         height: 4
         content:
-          $ref: '#/spec/panels/0_5'
+          $ref: '#/spec/panels/r0p5'
   - kind: Grid
     spec:
       display:
@@ -293,16 +293,16 @@ spec:
         width: 8
         height: 14
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 8
         y: 0
         width: 8
         height: 14
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 16
         y: 0
         width: 8
         height: 14
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'

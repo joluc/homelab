@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -38,7 +38,7 @@ spec:
                   name: prometheus-datasource
                 query: max by (city) (weather_temperature_celsius)
                 seriesNameFormat: '{{city}}'
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -64,7 +64,7 @@ spec:
                 datasource: *id001
                 query: max by (city) (weather_wind_speed_mps)
                 seriesNameFormat: '{{city}}'
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -90,7 +90,7 @@ spec:
                 datasource: *id001
                 query: max by (city) (weather_precipitation_mm)
                 seriesNameFormat: '{{city}}'
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -115,7 +115,7 @@ spec:
               spec:
                 datasource: *id001
                 query: sort_desc(max by (site_name) (badevand_water_temperature_celsius))
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -141,7 +141,7 @@ spec:
                 datasource: *id001
                 query: max by (site_name) (badevand_water_temperature_celsius)
                 seriesNameFormat: '{{site_name}}'
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -167,7 +167,7 @@ spec:
                 datasource: *id001
                 query: max by (line) (cph_metro_active_services)
                 seriesNameFormat: '{{line}}'
-    '2_1':
+    r2p1:
       kind: Panel
       spec:
         display:
@@ -194,7 +194,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (vessel_name, country) (icebreaker_speed_over_ground_knots)
-    '2_2':
+    r2p2:
       kind: Panel
       spec:
         display:
@@ -219,7 +219,7 @@ spec:
               spec:
                 datasource: *id001
                 query: topk(15, max by (vessel_name) (last_over_time(maersk_vessel_speed_over_ground_knots[24h])))
-    '3_0':
+    r3p0:
       kind: Panel
       spec:
         display:
@@ -244,7 +244,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (job) (up{job=~"weather.*|badevand.*|cph-metro.*|icebreaker.*|maersk.*"})
-    '3_1':
+    r3p1:
       kind: Panel
       spec:
         display:
@@ -307,19 +307,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
   - kind: Grid
     spec:
       display:
@@ -332,13 +332,13 @@ spec:
         width: 8
         height: 10
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 8
         y: 0
         width: 16
         height: 10
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
   - kind: Grid
     spec:
       display:
@@ -351,19 +351,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/r2p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/r2p2'
   - kind: Grid
     spec:
       display:
@@ -376,10 +376,10 @@ spec:
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/3_0'
+          $ref: '#/spec/panels/r3p0'
       - x: 12
         y: 0
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/3_1'
+          $ref: '#/spec/panels/r3p1'

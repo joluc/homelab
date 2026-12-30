@@ -10,7 +10,7 @@ spec:
   refreshInterval: 5m
   variables: []
   panels:
-    '0_0':
+    r0p0:
       kind: Panel
       spec:
         display:
@@ -37,7 +37,7 @@ spec:
                   kind: PrometheusDatasource
                   name: prometheus-datasource
                 query: max by (node) (kube_node_status_condition{condition="Ready",status="true"})
-    '0_1':
+    r0p1:
       kind: Panel
       spec:
         display:
@@ -63,7 +63,7 @@ spec:
                 datasource: *id001
                 query: (1 - avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m]))) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename", "(.*)")
                 seriesNameFormat: '{{node}}'
-    '0_2':
+    r0p2:
       kind: Panel
       spec:
         display:
@@ -89,7 +89,7 @@ spec:
                 datasource: *id001
                 query: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename", "(.*)")
                 seriesNameFormat: '{{node}}'
-    '1_0':
+    r1p0:
       kind: Panel
       spec:
         display:
@@ -116,7 +116,7 @@ spec:
                 datasource: *id001
                 query: max by (instance) (node_thermal_zone_temp{type=~"cpu-thermal|x86_pkg_temp|acpitz"}) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename", "(.*)")
                 seriesNameFormat: '{{node}}'
-    '1_1':
+    r1p1:
       kind: Panel
       spec:
         display:
@@ -143,7 +143,7 @@ spec:
                 datasource: *id001
                 query: rate(node_pressure_memory_stalled_seconds_total[5m]) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename", "(.*)")
                 seriesNameFormat: '{{node}}'
-    '1_2':
+    r1p2:
       kind: Panel
       spec:
         display:
@@ -169,7 +169,7 @@ spec:
                 datasource: *id001
                 query: rate(node_pressure_io_stalled_seconds_total[5m]) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename", "(.*)")
                 seriesNameFormat: '{{node}}'
-    '2_0':
+    r2p0:
       kind: Panel
       spec:
         display:
@@ -196,7 +196,7 @@ spec:
                 query: (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename",
                   "(.*)")
                 seriesNameFormat: '{{node}}'
-    '2_1':
+    r2p1:
       kind: Panel
       spec:
         display:
@@ -223,7 +223,7 @@ spec:
                 query: sum by (instance) (rate(node_network_receive_bytes_total{device=~"eth.*|en.*|wl.*"}[5m])) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename",
                   "(.*)")
                 seriesNameFormat: '{{node}}'
-    '2_2':
+    r2p2:
       kind: Panel
       spec:
         display:
@@ -250,7 +250,7 @@ spec:
                 query: sum by (instance) (rate(node_network_transmit_bytes_total{device=~"eth.*|en.*|wl.*"}[5m])) * on(instance) group_left(node) label_replace(node_uname_info, "node", "$1", "nodename",
                   "(.*)")
                 seriesNameFormat: '{{node}}'
-    '3_0':
+    r3p0:
       kind: Panel
       spec:
         display:
@@ -275,7 +275,7 @@ spec:
               spec:
                 datasource: *id001
                 query: max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) == 1
-    '3_1':
+    r3p1:
       kind: Panel
       spec:
         display:
@@ -302,7 +302,7 @@ spec:
               spec:
                 datasource: *id001
                 query: topk(10, sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h]))) > 0
-    '3_2':
+    r3p2:
       kind: Panel
       spec:
         display:
@@ -328,7 +328,7 @@ spec:
                 datasource: *id001
                 query: sum by (node) (kube_pod_info{node!=""})
                 seriesNameFormat: '{{node}}'
-    '3_3':
+    r3p3:
       kind: Panel
       spec:
         display:
@@ -367,19 +367,19 @@ spec:
         width: 4
         height: 8
         content:
-          $ref: '#/spec/panels/0_0'
+          $ref: '#/spec/panels/r0p0'
       - x: 4
         y: 0
         width: 10
         height: 8
         content:
-          $ref: '#/spec/panels/0_1'
+          $ref: '#/spec/panels/r0p1'
       - x: 14
         y: 0
         width: 10
         height: 8
         content:
-          $ref: '#/spec/panels/0_2'
+          $ref: '#/spec/panels/r0p2'
   - kind: Grid
     spec:
       display:
@@ -392,19 +392,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_0'
+          $ref: '#/spec/panels/r1p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_1'
+          $ref: '#/spec/panels/r1p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/1_2'
+          $ref: '#/spec/panels/r1p2'
   - kind: Grid
     spec:
       display:
@@ -417,19 +417,19 @@ spec:
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_0'
+          $ref: '#/spec/panels/r2p0'
       - x: 8
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_1'
+          $ref: '#/spec/panels/r2p1'
       - x: 16
         y: 0
         width: 8
         height: 8
         content:
-          $ref: '#/spec/panels/2_2'
+          $ref: '#/spec/panels/r2p2'
   - kind: Grid
     spec:
       display:
@@ -442,22 +442,22 @@ spec:
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/3_0'
+          $ref: '#/spec/panels/r3p0'
       - x: 12
         y: 0
         width: 12
         height: 10
         content:
-          $ref: '#/spec/panels/3_1'
+          $ref: '#/spec/panels/r3p1'
       - x: 0
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/3_2'
+          $ref: '#/spec/panels/r3p2'
       - x: 12
         y: 8
         width: 12
         height: 8
         content:
-          $ref: '#/spec/panels/3_3'
+          $ref: '#/spec/panels/r3p3'
