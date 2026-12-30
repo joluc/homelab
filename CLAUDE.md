@@ -267,6 +267,8 @@ kubectl get pods -A | grep service-name
 - SSH key-based auth only, root login disabled
 
 ### Secrets Management
+- **OpenBao** (secrets.joluc.de, Tailscale/LAN only, Pocket ID login = admin) unseals itself: static seal with the key from Secret `openbao/openbao-seal-key` (ansible playbook 08, value in the gitignored secret.yaml and the password manager). The old Shamir unseal keys are recovery keys (password manager only). Runs on pi-01, storage in the shared Postgres.
+- **External Secrets Operator** (kubernetes/infrastructure/external-secrets) reads OpenBao via `ClusterSecretStore openbao` (kubernetes auth, role `eso`, read-only `secret/data/*`). Migration off homelab-secrets: `docs/plans/openbao-external-secrets.md`.
 - OpenBao (Vault fork) for secret storage (secrets.joluc.de)
 - External Secrets Operator pattern (if implemented)
 - Never commit secrets to git (use placeholder comments)
