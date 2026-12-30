@@ -1,0 +1,9 @@
+apiVersion: v2
+name: cloudflare-exporter
+version: 1.0.0
+description: Cloudflare analytics (requests, visitors, cache, errors) for all zones, token from OpenBao
+
+dependencies:
+  - name: cloudflare-exporter
+    version: 0.5.0
+    repository: https://lablabs.github.io/cloudflare-exporter
