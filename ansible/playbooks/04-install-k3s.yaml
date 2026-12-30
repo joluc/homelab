@@ -23,6 +23,11 @@
           # svclb (80/443) stays off it and host Caddy owns those ports.
           node-label:
             - svccontroller.k3s.cattle.io/enablelb=true
+          # NodePorts only on loopback (Caddy -> 127.0.0.1:30144) and Tailscale. Without this the
+          # Traefik/Minecraft NodePorts sit on the public IP, past UFW (DNAT) and past Caddy, and a
+          # forged X-Forwarded-For from a "trusted" SNAT source would defeat the IP allowlists.
+          kube-proxy-arg:
+            - nodeport-addresses=127.0.0.0/8,100.64.0.0/10
         mode: "0644"
 
     - name: Download K3s installer
