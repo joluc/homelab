@@ -69,8 +69,17 @@ spec:
               value: "allauth.socialaccount.providers.openid_connect"
             - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
               value: {{ .Values.oidc.providers | toJson | quote }}
+            # Pocket ID only. The form is off, the login page jumps straight to Pocket ID and no one
+            # can sign up. Local passwords would still work on /admin/ (Tailscale-only, see
+            # ingress.yaml) and the API, so no user has a usable password (joluc is OIDC-only).
             - name: PAPERLESS_DISABLE_REGULAR_LOGIN
               value: "true"
+            - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
+              value: "true"
+            - name: PAPERLESS_ACCOUNT_ALLOW_SIGNUPS
+              value: "false"
+            - name: PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS
+              value: "false"
           ports:
             - containerPort: 8000
           resources:

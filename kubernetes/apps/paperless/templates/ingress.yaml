@@ -19,4 +19,28 @@ spec:
                 name: {{ .Release.Name }}-main
                 port:
                   number: 8000
+---
+# Django admin accepts local passwords even with the regular login disabled: Tailscale/LAN only.
+# Share links (/share/...) and everything else stay public behind Pocket ID.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-admin
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-tailscale-only@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          - path: /admin/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}-main
+                port:
+                  number: 8000
 {{- end }}
