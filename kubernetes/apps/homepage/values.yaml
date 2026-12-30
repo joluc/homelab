@@ -1,0 +1,204 @@
+image:
+  repository: ghcr.io/gethomepage/homepage
+  tag: v2.11.0
+
+# Behind the tailscale-only allowlist (no login in Homepage). AdGuard rewrites it to
+# control-01's Tailscale IP, Caddy serves it (subdomain list in ansible playbook 03).
+host: home.joluc.de
+
+nodeSelector:
+  node-role.kubernetes.io/worker: "true"
+
+# Next.js: keep it off the 1 GB Pi 3 nodes.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+                - pi-04
+                - pi-05
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 384Mi
+
+# One entry per file under /app/config. Secrets never go here: write
+# {{HOMEPAGE_VAR_NAME}} and put HOMEPAGE_VAR_NAME into OpenBao at secret/apps/homepage
+# (see docs/adding-a-service.md). Icons: https://dashboard-icons.dev names or mdi-*.
+config:
+  settings.yaml: |
+    title: joluc homelab
+    theme: dark
+    color: slate
+    headerStyle: clean
+    hideVersion: true
+    layout:
+      Apps:
+        style: row
+        columns: 4
+      Media:
+        style: row
+        columns: 4
+      Network:
+        style: row
+        columns: 4
+      Admin:
+        style: row
+        columns: 4
+      Observability:
+        style: row
+        columns: 4
+
+  kubernetes.yaml: |
+    mode: cluster
+
+  widgets.yaml: |
+    - kubernetes:
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+          label: cluster
+        nodes:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+    - datetime:
+        text_size: md
+        format:
+          dateStyle: long
+          timeStyle: short
+          hour12: false
+    - search:
+        provider: duckduckgo
+        target: _blank
+
+  services.yaml: |
+    - Apps:
+        - Paperless:
+            href: https://docs.joluc.de
+            icon: paperless-ngx.svg
+            description: Documents
+        - Nextcloud:
+            href: https://nextcloud.joluc.de
+            icon: nextcloud.svg
+            description: Files
+        - HedgeDoc:
+            href: https://notes.joluc.de
+            icon: hedgedoc.svg
+            description: Notes
+        - Vikunja:
+            href: https://todo.joluc.de
+            icon: vikunja.svg
+            description: Tasks
+        - Spliit:
+            href: https://spliit.joluc.de
+            icon: mdi-cash-multiple
+            description: Shared expenses
+        - Paste:
+            href: https://paste.joluc.de
+            icon: mdi-content-paste
+            description: MicroBin
+        - addy.io:
+            href: https://alias.joluc.de
+            icon: addy-io.svg
+            description: Email aliases
+        - n8n:
+            href: https://n8n.joluc.de
+            icon: n8n.svg
+            description: Automation
+    - Media:
+        - Immich:
+            href: https://photos.joluc.de
+            icon: immich.svg
+            description: Photos
+        - Jellyfin:
+            href: https://kino.joluc.de
+            icon: jellyfin.svg
+            description: Movies
+        - Home Assistant:
+            href: https://ha.joluc.de
+            icon: home-assistant.svg
+            description: Home
+        - Synology:
+            href: https://nas.joluc.de
+            icon: synology.svg
+            description: NAS
+    - Network:
+        - AdGuard Home:
+            href: https://dns.joluc.de
+            icon: adguard-home.svg
+            description: LAN DNS
+            widget:
+              type: adguard
+              url: http://192.168.1.192:3000
+              username: exporter
+              password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+        - UniFi:
+            href: https://192.168.1.1
+            icon: unifi.svg
+            description: Express-7 (LAN only)
+        - Uptime Kuma:
+            href: https://status.joluc.de
+            icon: uptime-kuma.svg
+            description: Status page
+    - Admin:
+        - Argo CD:
+            href: https://argocd.joluc.de
+            icon: argo-cd.svg
+            description: GitOps
+        - OpenBao:
+            href: https://secrets.joluc.de
+            icon: mdi-lock
+            description: Secrets
+        - Pocket ID:
+            href: https://auth.joluc.de
+            icon: pocket-id.svg
+            description: Identity
+        - Plausible:
+            href: https://analytics.joluc.de
+            icon: plausible.svg
+            description: Web analytics
+    - Observability:
+        - Grafana:
+            href: https://grafana.joluc.de
+            icon: grafana.svg
+            description: Dashboards
+        - Prometheus:
+            href: https://prometheus.joluc.de
+            icon: prometheus.svg
+            description: Metrics
+            widget:
+              type: prometheus
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+        - Alertmanager:
+            href: https://alertmanager.joluc.de
+            icon: alertmanager.svg
+            description: Alerts
+        - Perses:
+            href: https://perses.joluc.de
+            icon: mdi-chart-box
+            description: GitOps dashboards
+        - Watchtower:
+            href: https://watch.joluc.de
+            icon: gatus.svg
+            description: Outside monitoring
+
+  bookmarks.yaml: |
+    - Code:
+        - homelab:
+            - abbr: HL
+              href: https://github.com/joluc/homelab
+
+  custom.css: ""
+  custom.js: ""
+  docker.yaml: ""

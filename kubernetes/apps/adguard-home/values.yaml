@@ -36,6 +36,7 @@ rewrites:
   - {domain: argocd.joluc.de, answer: 100.97.29.99, enabled: true}
   - {domain: secrets.joluc.de, answer: 100.97.29.99, enabled: true}
   - {domain: n8n.joluc.de, answer: 100.97.29.99, enabled: true}
+  - {domain: home.joluc.de, answer: 100.97.29.99, enabled: true}
 
 rewritesInit:
   image: mikefarah/yq:4.55.1

@@ -1,0 +1,4 @@
+apiVersion: v2
+name: homepage
+version: 1.0.0
+description: Homepage dashboard (home.joluc.de), config in git, widget secrets from OpenBao via External Secrets

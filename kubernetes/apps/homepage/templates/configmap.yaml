@@ -1,0 +1,11 @@
+# Homepage's config files, all from values.yaml. HOMEPAGE_VAR_* placeholders in them are filled
+# from the env vars of the Secret built by external-secret.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}
+data:
+  {{- range $file, $content := .Values.config }}
+  {{ $file }}: |
+    {{- $content | nindent 4 }}
+  {{- end }}

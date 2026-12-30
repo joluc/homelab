@@ -58,6 +58,7 @@ spec:
     staticConfig:
       static:
         - https://argocd.joluc.de
+        - https://home.joluc.de
         - https://n8n.joluc.de
         - https://secrets.joluc.de
       labels:
@@ -82,6 +83,7 @@ spec:
     staticConfig:
       static:
         - http://argocd-server.argocd.svc/healthz
+        - http://homepage.homepage.svc/api/healthcheck
         - http://n8n.n8n.svc/healthz
         - http://openbao.openbao.svc:8200/v1/sys/health
       labels:

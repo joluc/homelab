@@ -82,6 +82,7 @@ kubernetes/
 - **DNS**: AdGuard Home (dns.joluc.de, behind Pocket ID), the LAN resolver, see AdGuard below
 - **Network**: UniFi Network app on the Express-7 gateway (local only, https://192.168.1.1; no public hostname), metrics via unpoller
 - **Status**: Uptime Kuma (status.joluc.de)
+- **Dashboard**: Homepage (home.joluc.de, Tailscale-only), config in values.yaml, widget keys from OpenBao via ESO
 - **Gaming**: Minecraft Java (minecraft.joluc.de)
 - **Email aliases**: addy.io (alias.joluc.de UI/API; mail on a separate alias domain, see Edge)
 
@@ -218,7 +219,7 @@ kubectl get pods -A | grep service-name
 - servicelb only redeploys a DaemonSet when the Service's annotations change, not its labels. When changing a pool label, also change an annotation.
 - **In-cluster DNS override (live only, not in git):** ConfigMap `kube-system/coredns-custom`, key `joluc.server`, pins `auth.joluc.de` → `100.97.29.99` (control-01's Tailscale IP, Caddy listens there too) so in-cluster OIDC clients (oauth2-proxies, Grafana, ArgoCD) reach Pocket ID internally. It used to point at the IONOS gateway; forgetting it caused a 5-minute in-cluster auth outage on 2026-12-25. Update it if the edge moves again.
 - History and verification: `docs/plans/caddy-to-control-01.md` (IONOS gateway retired 2026-12-25).
-- **Tailscale-only UIs:** `argocd`, `secrets` and the n8n editor carry a Traefik `tailscale-only` ipAllowList (100.64.0.0/10, 192.168.1.0/24, `ipStrategy.depth: 1` = the client IP Caddy writes into X-Forwarded-For). n8n's `/webhook/`, `/webhook-waiting/`, `/form/`, `/form-waiting/` stay public. Clients reach them through AdGuard rewrites (git, `rewrites` in adguard-home values) to `100.97.29.99`; away from home that needs Tailscale split DNS `joluc.de` → `192.168.1.192`. The allowlist only holds while NodePorts stay off the public IP (`nodeport-addresses` in 04). Public probes expect 403 (blackbox `http_403`, Gatus `sites_403`); backend health is probed in-cluster.
+- **Tailscale-only UIs:** `argocd`, `secrets`, `home` (Homepage) and the n8n editor carry a Traefik `tailscale-only` ipAllowList (100.64.0.0/10, 192.168.1.0/24, `ipStrategy.depth: 1` = the client IP Caddy writes into X-Forwarded-For). n8n's `/webhook/`, `/webhook-waiting/`, `/form/`, `/form-waiting/` stay public. Clients reach them through AdGuard rewrites (git, `rewrites` in adguard-home values) to `100.97.29.99`; away from home that needs Tailscale split DNS `joluc.de` → `192.168.1.192`. The allowlist only holds while NodePorts stay off the public IP (`nodeport-addresses` in 04). Public probes expect 403 (blackbox `http_403`, Gatus `sites_403`); backend health is probed in-cluster.
 - **SMTP (addy):** inbound :25 via `hostPort: 25` on the addy pod (pinned to control-01), outbound direct from control-01 (PTR = the MX host). Not a ServiceLB LoadBalancer: klipper's svclb masquerades the client IP even with `externalTrafficPolicy: Local` (seen as the svclb pod IP), which breaks SPF/DMARC checks and RBLs. The same applies to any service that needs real client IPs. The host's own Postfix must stay `loopback-only` (06), or it answers public SMTP with "relay access denied" when the addy pod is down. The alias domain and MX host are **never written to this public repo**: they live in homelab-secrets only. Plan/runbook: `docs/plans/addy-email-aliases.md`.
 
 ### Watchtower (outside monitoring)
@@ -283,6 +284,7 @@ kubectl get pods -A | grep service-name
 ## Common Tasks
 
 ### Adding a New Service
+Full walkthrough (hostname, Caddy, secrets via OpenBao/ESO, probes): `docs/adding-a-service.md`.
 1. Create directory: `kubernetes/apps/new-service/`
 2. Add `Chart.yaml` with helm dependencies
 3. Add `values.yaml` with configuration

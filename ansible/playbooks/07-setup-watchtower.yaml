@@ -66,6 +66,7 @@
     # Tailscale-only UIs: the allowlist must answer 403 from outside.
     sites_403:
       - argocd
+      - home
       - n8n
       - secrets
     sites_401:

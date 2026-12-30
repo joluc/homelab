@@ -22,6 +22,7 @@
       - docs
       - grafana
       - ha
+      - home
       - { name: kino, upstream: "192.168.1.102:8096" }
       - logs
       - metrics
