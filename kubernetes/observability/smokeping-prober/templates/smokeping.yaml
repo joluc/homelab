@@ -37,7 +37,6 @@ spec:
         runAsGroup: 65534
         seccompProfile:
           type: RuntimeDefault
-        # Lets the unprivileged user open ICMP ping sockets (protocol: udp), no NET_RAW needed.
         sysctls:
           - name: net.ipv4.ping_group_range
             value: "0 2147483647"
