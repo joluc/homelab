@@ -1,0 +1,30 @@
+# External Secrets Operator: reads secrets from OpenBao (secrets.joluc.de, in-cluster
+# openbao.openbao.svc:8200) and writes plain Kubernetes Secrets. Stores and ExternalSecrets
+# live next to the apps that use them; this chart only runs the operator.
+external-secrets:
+  installCRDs: true
+
+  # The API server calls the admission webhook directly: keep all three components on
+  # control-01, not across the Tailscale tunnel to a Pi (kube-state-metrics broke that way).
+  nodeSelector:
+    kubernetes.io/hostname: control-01
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {cpu: 200m, memory: 192Mi}
+
+  serviceMonitor:
+    enabled: true
+
+  webhook:
+    nodeSelector:
+      kubernetes.io/hostname: control-01
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {cpu: 100m, memory: 96Mi}
+
+  certController:
+    nodeSelector:
+      kubernetes.io/hostname: control-01
+    resources:
+      requests: {cpu: 10m, memory: 32Mi}
+      limits: {cpu: 100m, memory: 128Mi}

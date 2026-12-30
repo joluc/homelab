@@ -1,0 +1,9 @@
+apiVersion: v2
+name: external-secrets
+version: 1.0.0
+description: External Secrets Operator, syncs secrets from OpenBao into Kubernetes Secrets
+
+dependencies:
+  - name: external-secrets
+    version: 3.0.0
+    repository: https://charts.external-secrets.io
