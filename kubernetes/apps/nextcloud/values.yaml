@@ -59,6 +59,15 @@ app:
         $CONFIG = array (
           'allow_local_remote_servers' => true,
         );
+      # Pocket ID only (user_oidc allow_multiple_user_backends=0 already redirects the login).
+      # No form, no password reset. /login?direct=1 still exists, so no local account may have a
+      # known password: admin is disabled, the paperless user logs in with an app password only.
+      oidc-only.config.php: |-
+        <?php
+        $CONFIG = array (
+          'hide_login_form' => true,
+          'lost_password_link' => 'disabled',
+        );
     extraEnv:
       - name: OIDC_CLIENT_ID
         valueFrom: {secretKeyRef: {name: nextcloud-oidc, key: client-id}}
