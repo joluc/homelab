@@ -499,3 +499,42 @@ spec:
           annotations:
             summary: "Sigrid {{`{{ $labels.deployment }}`}} is down"
             description: The homelab admin agent (or its ops broker) is not running, so alert diagnoses and stuck-pod checks are paused.
+
+    # ----------------------------------------------------------------------
+    # External Secrets Operator: secrets synced from OpenBao (secret/<group>/<app>).
+    # A failing sync keeps the last good Secret, so apps run on; only changes stall.
+    # ----------------------------------------------------------------------
+    - name: homelab-external-secrets
+      rules:
+        - alert: ExternalSecretNotSynced
+          expr: externalsecret_status_condition{condition="Ready",status="False"} == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ExternalSecret {{`{{ $labels.namespace }}`}}/{{`{{ $labels.name }}`}} fails to sync from OpenBao"
+            description: |
+              The Kubernetes Secret keeps its last synced value, but changes in OpenBao no longer arrive.
+              Usually a missing key or path in OpenBao, or the store is down.
+              kubectl -n {{`{{ $labels.namespace }}`}} describe externalsecret {{`{{ $labels.name }}`}}
+        - alert: ClusterSecretStoreNotReady
+          expr: clustersecretstore_status_condition{condition="Ready",status="False"} == 1
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ClusterSecretStore {{`{{ $labels.name }}`}} cannot reach or log in to OpenBao"
+            description: |
+              No ExternalSecret can refresh. Check that OpenBao is unsealed (curl https://secrets.joluc.de/v1/sys/health),
+              then the ESO log: kubectl -n external-secrets logs deploy/external-secrets.
+              A 403 on auth/kubernetes/login means the kubernetes auth mount or role eso is missing.
+        - alert: ExternalSecretsOperatorDown
+          expr: absent(up{job="external-secrets-metrics"} == 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "External Secrets Operator is down"
+            description: |
+              Synced Secrets stay as they are, but nothing refreshes from OpenBao and new ExternalSecrets are not created.
+              kubectl -n external-secrets get pods
