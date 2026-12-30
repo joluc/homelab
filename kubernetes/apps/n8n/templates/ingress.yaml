@@ -1,8 +1,11 @@
 {{- if .Values.ingress.enabled }}
+# Editor, REST API and /webhook-test/: Tailscale and LAN only.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: {{ .Release.Name }}
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: {{ .Release.Namespace }}-tailscale-only@kubernetescrd
 spec:
   ingressClassName: traefik
   rules:
@@ -16,4 +19,26 @@ spec:
                 name: {{ .Release.Name }}
                 port:
                   number: 80
+---
+# Production webhooks and forms stay public (Telegram and other callers). Trailing slashes
+# matter: Traefik's PathPrefix is a string prefix.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ .Release.Name }}-public
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: {{ .Values.ingress.host }}
+      http:
+        paths:
+          {{- range list "/webhook/" "/webhook-waiting/" "/form/" "/form-waiting/" }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ $.Release.Name }}
+                port:
+                  number: 80
+          {{- end }}
 {{- end }}

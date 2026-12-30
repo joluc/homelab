@@ -13,6 +13,7 @@ argo-cd:
       ingressClassName: traefik
       annotations:
         traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+        traefik.ingress.kubernetes.io/router.middlewares: argocd-tailscale-only@kubernetescrd
       hostname: "" # will be overriden in homelab-secrets
     metrics:
       enabled: true

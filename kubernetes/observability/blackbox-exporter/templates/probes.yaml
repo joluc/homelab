@@ -18,7 +18,6 @@ spec:
         - https://alertmanager.joluc.de
         - https://alias.joluc.de
         - https://analytics.joluc.de
-        - https://argocd.joluc.de
         - https://auth.joluc.de
         - https://dns.joluc.de
         - https://docs.joluc.de
@@ -26,7 +25,6 @@ spec:
         - https://ha.joluc.de
         # metrics-proxy serves no / route (404 by design); /healthz returns 200.
         - https://metrics-proxy.joluc.de/healthz
-        - https://n8n.joluc.de
         - https://nextcloud.joluc.de
         - https://notes.joluc.de
         - https://paste.joluc.de
@@ -34,12 +32,58 @@ spec:
         - https://photos.joluc.de
         - https://preview.joluc.de
         - https://prometheus.joluc.de
-        - https://secrets.joluc.de
         # specter is a URL shortener — it only serves /s, / returns 404 by design.
         - https://specter.joluc.de/s
         - https://spliit.joluc.de
         - https://thanos.joluc.de
         - https://todo.joluc.de
+      labels:
+        probed_by: blackbox-exporter
+---
+# Tailscale-only UIs: the public path must answer 403 (Caddy + Traefik up, allowlist enforced).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: joluc-endpoints-tailscale-only
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  module: http_403
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://argocd.joluc.de
+        - https://n8n.joluc.de
+        - https://secrets.joluc.de
+      labels:
+        probed_by: blackbox-exporter
+---
+# Backend health of the Tailscale-only UIs, probed in-cluster (the public probe only sees 403).
+# OpenBao's /v1/sys/health is not 200 when sealed or uninitialized.
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: tailscale-only-backends
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  module: http_2xx_internal
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - http://argocd-server.argocd.svc/healthz
+        - http://n8n.n8n.svc/healthz
+        - http://openbao.openbao.svc:8200/v1/sys/health
       labels:
         probed_by: blackbox-exporter
 ---

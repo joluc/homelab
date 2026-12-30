@@ -55,6 +55,7 @@ openbao:
       ingressClassName: traefik
       annotations:
         traefik.ingress.kubernetes.io/router.entrypoints: web,websecure
+        traefik.ingress.kubernetes.io/router.middlewares: openbao-tailscale-only@kubernetescrd
       hosts:
         - host: "" # will be overridden in homelab-secrets
 
