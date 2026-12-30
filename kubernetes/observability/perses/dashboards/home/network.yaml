@@ -190,11 +190,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: decimal
@@ -224,11 +224,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: bytes/sec
@@ -258,11 +258,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: seconds
@@ -284,11 +284,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: bytes/sec
@@ -310,11 +310,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: bytes/sec
@@ -336,14 +336,15 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: percent-decimal
+              min: 0
         queries:
         - kind: TimeSeriesQuery
           spec:
@@ -362,14 +363,15 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: percent-decimal
+              min: 0
         queries:
         - kind: TimeSeriesQuery
           spec:
@@ -388,14 +390,15 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: percent-decimal
+              min: 0
         queries:
         - kind: TimeSeriesQuery
           spec:

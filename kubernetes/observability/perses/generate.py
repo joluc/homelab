@@ -26,9 +26,14 @@ def stat(name, expr, unit="decimal", desc=None, thresholds=None, decimals=None, 
     return _panel(name, desc, "StatChart", spec, [q(expr, legend)])
 
 
-def ts(name, *queries, unit="decimal", desc=None, stack=False):
-    spec = {"legend": {"position": "bottom", "mode": "table", "values": ["last", "max"]},
+def ts(name, *queries, unit="decimal", desc=None, stack=False, ymin=None):
+    # Legend on the right and compact, so the chart keeps the panel height.
+    spec = {"legend": {"position": "right", "mode": "table", "size": "small", "values": ["last"]},
             "yAxis": {"format": {"unit": unit}}}
+    if ymin is None and unit.startswith("percent"):
+        ymin = 0
+    if ymin is not None:
+        spec["yAxis"]["min"] = ymin
     if stack:
         spec["visual"] = {"stack": "all", "areaOpacity": 0.4}
     return _panel(name, desc, "TimeSeriesChart", spec, [q(e, l) for e, l in queries])

@@ -148,11 +148,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: bytes
@@ -174,11 +174,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: decimal
@@ -203,11 +203,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: ops/sec
@@ -229,11 +229,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: ops/sec

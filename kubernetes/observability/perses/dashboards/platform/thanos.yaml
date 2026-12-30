@@ -147,11 +147,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: requests/sec
@@ -173,11 +173,11 @@ spec:
           kind: TimeSeriesChart
           spec:
             legend:
-              position: bottom
+              position: right
               mode: table
+              size: small
               values:
               - last
-              - max
             yAxis:
               format:
                 unit: decimal
