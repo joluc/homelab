@@ -202,3 +202,6 @@ config:
   custom.css: ""
   custom.js: ""
   docker.yaml: ""
+  # Required since v2.11 (copied from the skeleton otherwise, which fails: /app/config is read-only).
+  # Keep this list in sync with /app/src/skeleton/ in the image after upgrades.
+  proxmox.yaml: ""

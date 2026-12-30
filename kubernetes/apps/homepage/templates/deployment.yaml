@@ -52,17 +52,22 @@ spec:
           envFrom:
             - secretRef:
                 name: {{ .Release.Name }}-secrets
+          # Next.js on a Pi answers the healthcheck in seconds under load, the 1s default
+          # timeout restarted the container.
           readinessProbe:
             httpGet:
               path: /api/healthcheck
               port: http
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /api/healthcheck
               port: http
-            initialDelaySeconds: 10
+            initialDelaySeconds: 30
             periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
