@@ -128,8 +128,8 @@ dashboard("home", "adguard", "AdGuard Home (LAN DNS)", [
 ])
 
 # Internet at home: smokeping-prober pings from pi-01 every 10s, plus the Express-7's own view.
-PING_NAMES = {"192.168.1.1": "gateway (LAN)", "1.1.1.1": "Cloudflare", "8.8.8.8": "Google",
-              "159.195.63.121": "control-01 (internet)", "100.97.29.99": "control-01 (Tailscale)"}
+PING_NAMES = {"192.168.1.1": "LAN gateway", "1.1.1.1": "Cloudflare", "8.8.8.8": "Google",
+              "159.195.63.121": "VPS internet", "100.97.29.99": "VPS Tailscale"}  # short: legend width
 INET = 'host=~"1.1.1.1|8.8.8.8"'
 GW = 'host="192.168.1.1"'
 TUNNEL = 'host="100.97.29.99"'
@@ -185,10 +185,10 @@ dashboard("home", "internet", "Internet at home", [
     ("Where is the problem?", [
         (md("How to read this", """| Bad ... | ... while fine | Likely cause |
 |---|---|---|
-| gateway (LAN) | | LAN, switch, pi-01 itself |
-| Cloudflare / Google | gateway | provider (WAN) |
-| control-01 (internet) | Cloudflare / Google | route to netcup |
-| control-01 (Tailscale) | control-01 (internet) | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
+| LAN gateway | | LAN, switch, pi-01 itself |
+| Cloudflare / Google | LAN gateway | provider (WAN) |
+| VPS internet (control-01) | Cloudflare / Google | route to netcup |
+| VPS Tailscale | VPS internet | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
 
 Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings)."""), 24, 6),
     ]),

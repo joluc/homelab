@@ -329,8 +329,8 @@ spec:
               spec:
                 datasource: *id001
                 query: label_replace(label_replace(label_replace(label_replace(label_replace(sum by (host) (rate(smokeping_response_duration_seconds_sum{}[15m])) / sum by (host) (rate(smokeping_response_duration_seconds_count{}[15m])),
-                  "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
-                  "target", "control-01 (Tailscale)", "host", "100.97.29.99")
+                  "target", "LAN gateway", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "VPS internet", "host", "159.195.63.121"),
+                  "target", "VPS Tailscale", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
     r1p1:
       kind: Panel
@@ -357,8 +357,8 @@ spec:
               spec:
                 datasource: *id001
                 query: label_replace(label_replace(label_replace(label_replace(label_replace(histogram_quantile(0.95, sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{}[15m]))), "target",
-                  "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
-                  "target", "control-01 (Tailscale)", "host", "100.97.29.99")
+                  "LAN gateway", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "VPS internet", "host", "159.195.63.121"), "target",
+                  "VPS Tailscale", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
     r1p2:
       kind: Panel
@@ -385,8 +385,8 @@ spec:
               spec:
                 datasource: *id001
                 query: label_replace(label_replace(label_replace(label_replace(label_replace(histogram_quantile(0.95, sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{}[15m]))) - histogram_quantile(0.5,
-                  sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{}[15m]))), "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google",
-                  "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"), "target", "control-01 (Tailscale)", "host", "100.97.29.99")
+                  sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{}[15m]))), "target", "LAN gateway", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google",
+                  "host", "8.8.8.8"), "target", "VPS internet", "host", "159.195.63.121"), "target", "VPS Tailscale", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
     r1p3:
       kind: Panel
@@ -414,8 +414,8 @@ spec:
               spec:
                 datasource: *id001
                 query: label_replace(label_replace(label_replace(label_replace(label_replace(1 - sum by (host) (rate(smokeping_response_duration_seconds_count{}[15m])) / sum by (host) (rate(smokeping_requests_total{}[15m])),
-                  "target", "gateway (LAN)", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "control-01 (internet)", "host", "159.195.63.121"),
-                  "target", "control-01 (Tailscale)", "host", "100.97.29.99")
+                  "target", "LAN gateway", "host", "192.168.1.1"), "target", "Cloudflare", "host", "1.1.1.1"), "target", "Google", "host", "8.8.8.8"), "target", "VPS internet", "host", "159.195.63.121"),
+                  "target", "VPS Tailscale", "host", "100.97.29.99")
                 seriesNameFormat: '{{target}}'
     r2p0:
       kind: Panel
@@ -428,10 +428,10 @@ spec:
             text: |-
               | Bad ... | ... while fine | Likely cause |
               |---|---|---|
-              | gateway (LAN) | | LAN, switch, pi-01 itself |
-              | Cloudflare / Google | gateway | provider (WAN) |
-              | control-01 (internet) | Cloudflare / Google | route to netcup |
-              | control-01 (Tailscale) | control-01 (internet) | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
+              | LAN gateway | | LAN, switch, pi-01 itself |
+              | Cloudflare / Google | LAN gateway | provider (WAN) |
+              | VPS internet (control-01) | Cloudflare / Google | route to netcup |
+              | VPS Tailscale | VPS internet | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
 
               Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings).
     r3p0:
