@@ -99,7 +99,8 @@ kubernetes/apps/service-name/
 ```
 
 ### Values File Pattern
-- Sensitive values use placeholder comments: `""  # will be overridden in homelab-secrets`
+- New services: no homelab-secrets file, secrets from OpenBao via an ExternalSecret (the ApplicationSet has `ignoreMissingValueFiles`). See `docs/adding-a-service.md`.
+- Older services still use placeholder comments: `""  # will be overridden in homelab-secrets`, until migrated
 - Resources always specified with requests and limits
 - Ingress uses Traefik IngressClass (`ingressClassName: traefik`)
 - Storage uses `local-path` storageClass for local volumes
