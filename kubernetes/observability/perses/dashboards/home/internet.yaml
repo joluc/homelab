@@ -458,7 +458,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds)
+                query: max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds{target!="ping.ui.com"})
                 seriesNameFormat: '{{monitor_type}} {{target}}'
     r3p1:
       kind: Panel
@@ -485,7 +485,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent)
+                query: min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent{target!="ping.ui.com"})
                 seriesNameFormat: '{{monitor_type}} {{target}}'
     r3p2:
       kind: Panel
@@ -778,7 +778,7 @@ spec:
       - x: 0
         y: 0
         width: 24
-        height: 6
+        height: 9
         content:
           $ref: '#/spec/panels/r2p0'
   - kind: Grid

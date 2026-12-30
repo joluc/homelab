@@ -190,11 +190,11 @@ dashboard("home", "internet", "Internet at home", [
 | VPS internet (control-01) | Cloudflare / Google | route to netcup |
 | VPS Tailscale | VPS internet | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
 
-Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings)."""), 24, 6),
+Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings)."""), 24, 9),
     ]),
     ("UniFi view (Express-7)", [
-        (ts("WAN monitor latency", ("max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds)", "{{monitor_type}} {{target}}"), unit="seconds"), M, H),
-        (ts("WAN monitor availability", ("min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent)", "{{monitor_type}} {{target}}"), unit="percent"), M, H),
+        (ts("WAN monitor latency", ('max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds{target!="ping.ui.com"})', "{{monitor_type}} {{target}}"), unit="seconds"), M, H),
+        (ts("WAN monitor availability", ('min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent{target!="ping.ui.com"})', "{{monitor_type}} {{target}}"), unit="percent"), M, H),
         (ts("Drops and WAN errors per hour", ("max(increase(unpoller_site_internet_drops_total[1h]))", "internet drops"),
             ('sum(increase(unpoller_device_wan_receive_errors_total{port="eth1"}[1h]) + increase(unpoller_device_wan_transmit_errors_total{port="eth1"}[1h]))', "WAN errors"),
             ('sum(increase(unpoller_device_wan_receive_dropped_total{port="eth1"}[1h]) + increase(unpoller_device_wan_transmit_dropped_total{port="eth1"}[1h]))', "WAN dropped")), M, H),
@@ -374,6 +374,44 @@ dashboard("home", "feeds", "Data feeds (weather, water, transit, ships)", [
 ])
 
 # ---------------------------------------------------------------- platform
+# Alerts: Prometheus ALERTS / ALERTS_FOR_STATE plus Alertmanager's own metrics.
+# Watchdog (dead man's switch) and InfoInhibitor always fire by design and are hidden.
+REAL = 'alertname!~"Watchdog|InfoInhibitor"'
+FIRING = f'ALERTS{{alertstate="firing",{REAL}}}'
+dashboard("platform", "alerts", "Alerts (Alertmanager)", [
+    ("Now", [
+        (stat("Critical", f'count({FIRING[:-1]},severity="critical"}}) or vector(0)', thresholds=["green", (1, "red")]), S, 4),
+        (stat("Warning", f'count({FIRING[:-1]},severity="warning"}}) or vector(0)', thresholds=["green", (1, "orange")]), S, 4),
+        (stat("Info", f'count({FIRING[:-1]},severity="info"}}) or vector(0)'), S, 4),
+        (stat("Pending", f'count(ALERTS{{alertstate="pending",{REAL}}}) or vector(0)', desc="Condition true, waiting for its 'for' duration"), S, 4),
+        (stat("Silenced", 'max(alertmanager_silences{state="active"})'), S, 4),
+        (stat("Failed notifications (24h)", "sum(increase(alertmanager_notifications_failed_total[24h])) or vector(0)", decimals=0,
+              thresholds=["green", (1, "red")], desc="Telegram or the Gatus watchdog webhook did not get an alert"), S, 4),
+    ]),
+    ("Firing", [
+        (table("Firing for", f"sort_desc(time() - max by (alertname, severity, namespace) (ALERTS_FOR_STATE{{{REAL}}})"
+                             f" and on (alertname, severity, namespace) max by (alertname, severity, namespace) ({FIRING}))",
+               [("alertname", "Alert", None), ("severity", "Severity", None), ("namespace", "Namespace", None), ("value", "Firing for", "seconds")]), L, 12),
+        (table("Pending", f'max by (alertname, severity, namespace) (ALERTS{{alertstate="pending",{REAL}}})',
+               [("alertname", "Alert", None), ("severity", "Severity", None), ("namespace", "Namespace", None)]), L, 12),
+    ]),
+    ("History", [
+        (ts("Firing by severity", (f'count by (severity) ({FIRING[:-1]},severity=~"critical|warning|info"}})', "{{severity}}"), stack=True), L, 10),
+        (ts("Firing warnings and criticals", (f'count by (alertname) ({FIRING[:-1]},severity=~"critical|warning"}})', "{{alertname}}"), stack=True), L, 10),
+    ]),
+    ("Delivery", [
+        (stat("Alertmanager config ok", "min(alertmanager_config_last_reload_successful)", thresholds=["red", (1, "green")]), S, 4),
+        (stat("Alertmanagers seen by Prometheus", "max(prometheus_notifications_alertmanagers_discovered)", thresholds=["red", (1, "green")]), S, 4),
+        (stat("Dropped by Prometheus (24h)", "sum(increase(prometheus_notifications_dropped_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "red")]), S, 4),
+        (stat("Rule evaluation failures (24h)", "sum(increase(prometheus_rule_evaluation_failures_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "orange")]), S, 4),
+        (stat("Active in Alertmanager", 'max(alertmanager_alerts{state="active"})'), S, 4),
+        (stat("Suppressed", 'max(alertmanager_alerts{state="suppressed"})', desc="Inhibited or silenced"), S, 4),
+        (ts("Notifications sent per hour", ("sum by (integration) (increase(alertmanager_notifications_total[1h])) > 0", "{{integration}}")), M, H),
+        (ts("Failed notifications per hour", ("sum(increase(alertmanager_notifications_failed_total[1h]))", "failed")), M, H),
+        (ts("Alerts received per hour", ("sum by (status) (increase(alertmanager_alerts_received_total[1h]))", "{{status}}")), M, H),
+    ]),
+])
+
 # OpenBao still exports Vault metric names (vault_*). max() because restarted pods leave old series.
 ES_READY = 'externalsecret_status_condition{condition="Ready",status="True"}'
 dashboard("platform", "secrets", "Secrets (OpenBao + External Secrets)", [
