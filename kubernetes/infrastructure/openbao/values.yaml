@@ -43,11 +43,35 @@ openbao:
           connection_url = "" # Injected via BAO_PG_CONNECTION_URL
         }
 
+        # Static auto-unseal: OpenBao unseals itself after a restart with this key (Secret
+        # openbao/openbao-seal-key, created by ansible playbook 08 from secret.yaml). The former
+        # Shamir unseal keys are now recovery keys (password manager). Never edit the key in
+        # place: rotate with a new current_key_id and the old key as previous_key.
+        seal "static" {
+          current_key_id = "20261230-1"
+          current_key    = "file:///openbao/seal/key"
+        }
+
     # Inject connection string from secret
     extraSecretEnvironmentVars:
       - envName: BAO_PG_CONNECTION_URL
         secretName: openbao-db-creds
         secretKey: connection_url
+
+    # Seal key from the bootstrap-tier Secret (not from OpenBao/ESO: OpenBao needs it to start).
+    volumes:
+      - name: seal-key
+        secret:
+          secretName: openbao-seal-key
+          defaultMode: 0400
+    volumeMounts:
+      - name: seal-key
+        mountPath: /openbao/seal
+        readOnly: true
+
+    # Off the 2 GB SD-card Pi: every secret refresh depends on this pod. pi-01 has the SSD and 8 GB.
+    nodeSelector:
+      kubernetes.io/hostname: pi-01
 
     # Ingress via Traefik
     ingress:
