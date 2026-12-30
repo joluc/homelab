@@ -468,6 +468,9 @@ config:
         - kunstdurst:
             - abbr: KD
               href: https://kunstdurst.jarome.jolusch.de
+        - stpeter-ording-ferienwohnung.de:
+            - abbr: SP
+              href: https://stpeter-ording-ferienwohnung.de
     - Code:
         - homelab:
             - abbr: HL

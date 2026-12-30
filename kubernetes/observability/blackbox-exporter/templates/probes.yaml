@@ -202,7 +202,7 @@ spec:
         probed_by: blackbox-exporter
         service: adguard-blocking
 ---
-# Websites outside the cluster (netcup Webhosting 8000, joluc.de on Cloudflare). Same list as
+# Websites outside the cluster (netcup Webhosting 8000, Cloudflare redirects). Same list as
 # webhosting_sites in ansible/playbooks/07-setup-watchtower.yaml. group=webhosting keeps them
 # out of EndpointManyDown (a netcup outage is not a homelab outage).
 apiVersion: monitoring.coreos.com/v1
@@ -222,10 +222,19 @@ spec:
     staticConfig:
       static:
         - https://audeor.de
+        - https://www.audeor.de
         - https://hdhormann.de
+        - https://www.hdhormann.de
         - https://janrobertmenz.de
-        - https://joluc.de
+        - https://www.janrobertmenz.de
+        - https://stpeter-ording-ferienwohnung.de
+        - https://www.stpeter-ording-ferienwohnung.de
+        - https://jolusch.de
         - https://kunstdurst.jarome.jolusch.de
+        - https://joluc.de
+        - https://jonathanschwarze.de
+        - https://krausepost.de
+        - https://tomhormann.de
       labels:
         probed_by: blackbox-exporter
         group: webhosting

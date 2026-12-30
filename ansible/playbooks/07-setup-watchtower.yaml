@@ -73,14 +73,24 @@
       - logs
       - metrics
       - pyroscope
-    # Websites and mail outside the cluster (netcup Webhosting 8000; joluc.de is on
-    # Cloudflare). Same list as the blackbox probes webhosting / webhosting-mail.
+    # Websites outside the cluster: netcup Webhosting 8000 (www hosts included, they need the
+    # certificate too), and Cloudflare redirects. Same list as the blackbox Probe webhosting.
+    # The addy alias domain is on netcup too but never named in this public repo.
     webhosting_sites:
       - audeor.de
+      - www.audeor.de
       - hdhormann.de
+      - www.hdhormann.de
       - janrobertmenz.de
-      - joluc.de
+      - www.janrobertmenz.de
+      - stpeter-ording-ferienwohnung.de
+      - www.stpeter-ording-ferienwohnung.de
+      - jolusch.de
       - kunstdurst.jarome.jolusch.de
+      - joluc.de
+      - jonathanschwarze.de
+      - krausepost.de
+      - tomhormann.de
     webhosting_mail_host: mxe97a.netcup.net
 
   tasks:
