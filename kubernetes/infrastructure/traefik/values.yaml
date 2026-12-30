@@ -2,6 +2,10 @@ traefik:
   ports:
     web:
       port: 8000
+      # Traefik's default readTimeout (60s) cut off large Immich uploads (POST /api/assets) with 504.
+      transport:
+        respondingTimeouts:
+          readTimeout: 600s
       expose:
         default: true
       exposedPort: 80
@@ -9,6 +13,9 @@ traefik:
       protocol: TCP
     websecure:
       port: 8443
+      transport:
+        respondingTimeouts:
+          readTimeout: 600s
       expose:
         default: true
       exposedPort: 443
