@@ -26,8 +26,9 @@ spec:
           annotations:
             summary: "No SNMP data from the NAS for 15m: NAS down, SNMP disabled, exporter down or the Tailscale subnet route (Express-7) is broken"
 
+        # last_over_time [12h]: keeps the last known state while an overloaded NAS stops answering SNMP (2026-12-30).
         - alert: NasRaidDegraded
-          expr: raidStatus{target="nas"} == 11 or raidStatus{target="nas"} == 12
+          expr: last_over_time(raidStatus{target="nas"}[12h]) == 11 or last_over_time(raidStatus{target="nas"}[12h]) == 12
           for: 2m
           labels:
             severity: critical
@@ -52,8 +53,7 @@ spec:
             summary: "NAS {{`{{ $labels.diskID }}`}}: {{`{{ if eq $value 5.0 }}`}}drive has failed{{`{{ else }}`}}system partition damaged{{`{{ end }}`}}"
 
         - alert: NasDiskUnhealthy
-          expr: diskHealthStatus{target="nas"} >= 3
-          for: 10m
+          expr: last_over_time(diskHealthStatus{target="nas"}[12h]) >= 3
           labels:
             severity: critical
           annotations:
@@ -67,12 +67,22 @@ spec:
           annotations:
             summary: "NAS {{`{{ $labels.diskID }}`}} reports a health warning: check Storage Manager > HDD/SSD"
 
+        # Any bad sector is worth knowing (the cache SSD reports -1). The old "offset 1d" rule
+        # stayed silent while Disk 4 went from 0 to 36k bad sectors in its first night.
         - alert: NasDiskBadSectors
-          expr: (diskBadSector{target="nas"} - diskBadSector{target="nas"} offset 1d) > 0
+          expr: last_over_time(diskBadSector{target="nas"}[12h]) > 0
+          for: 10m
           labels:
             severity: warning
           annotations:
-            summary: "NAS {{`{{ $labels.diskID }}`}} gained {{`{{ $value }}`}} bad sectors in 24h"
+            summary: "NAS {{`{{ $labels.diskID }}`}} has {{`{{ $value }}`}} bad sectors: watch it, plan a replacement"
+
+        - alert: NasDiskBadSectorsRising
+          expr: max_over_time(diskBadSector{target="nas"}[1h]) - min_over_time(diskBadSector{target="nas"}[1h]) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "NAS {{`{{ $labels.diskID }}`}} gained {{`{{ $value }}`}} bad sectors in the last hour: drive is failing, secure data and replace it"
 
         # IronWolf/WD Red are rated to 65-70 C; sustained > 55 C means airflow or fan trouble.
         # The NVMe cache runs warmer than the HDDs: tune per diskID once real data is in.
