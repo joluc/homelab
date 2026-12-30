@@ -124,7 +124,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Failed notifications (24h)
+          name: Failed sends (24h)
           description: Telegram or the Gatus watchdog webhook did not get an alert
         plugin:
           kind: StatChart
@@ -192,6 +192,8 @@ spec:
               header: Severity
             - name: namespace
               header: Namespace
+            - name: value
+              hide: true
             - name: timestamp
               hide: true
         queries:
@@ -219,6 +221,16 @@ spec:
             yAxis:
               format:
                 unit: decimal
+            querySettings:
+            - queryIndex: 0
+              colorMode: fixed
+              colorValue: '#e5484d'
+            - queryIndex: 1
+              colorMode: fixed
+              colorValue: '#f5a524'
+            - queryIndex: 2
+              colorMode: fixed
+              colorValue: '#3e8ef7'
             visual:
               stack: all
               areaOpacity: 0.4
@@ -229,8 +241,24 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: count by (severity) (ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor",severity=~"critical|warning|info"})
-                seriesNameFormat: '{{severity}}'
+                query: count(ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor",severity="critical"}) or vector(0)
+                seriesNameFormat: critical
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: count(ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor",severity="warning"}) or vector(0)
+                seriesNameFormat: warning
+        - kind: TimeSeriesQuery
+          spec:
+            plugin:
+              kind: PrometheusTimeSeriesQuery
+              spec:
+                datasource: *id001
+                query: count(ALERTS{alertstate="firing",alertname!~"Watchdog|InfoInhibitor",severity="info"}) or vector(0)
+                seriesNameFormat: info
     r2p1:
       kind: Panel
       spec:
@@ -242,7 +270,7 @@ spec:
             legend:
               position: right
               mode: table
-              size: small
+              size: medium
               values:
               - last
             yAxis:
@@ -264,7 +292,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Alertmanager config ok
+          name: Config ok
         plugin:
           kind: StatChart
           spec:
@@ -289,7 +317,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Alertmanagers seen by Prometheus
+          name: Alertmanagers found
         plugin:
           kind: StatChart
           spec:
@@ -314,7 +342,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Dropped by Prometheus (24h)
+          name: Dropped (24h)
         plugin:
           kind: StatChart
           spec:
@@ -340,7 +368,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Rule evaluation failures (24h)
+          name: Rule failures (24h)
         plugin:
           kind: StatChart
           spec:
@@ -366,7 +394,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Active in Alertmanager
+          name: Active
         plugin:
           kind: StatChart
           spec:
@@ -551,13 +579,13 @@ spec:
       items:
       - x: 0
         y: 0
-        width: 12
+        width: 8
         height: 10
         content:
           $ref: '#/spec/panels/r2p0'
-      - x: 12
+      - x: 8
         y: 0
-        width: 12
+        width: 16
         height: 10
         content:
           $ref: '#/spec/panels/r2p1'

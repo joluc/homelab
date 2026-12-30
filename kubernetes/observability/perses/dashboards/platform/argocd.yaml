@@ -159,6 +159,8 @@ spec:
               header: Sync
             - name: health_status
               header: Health
+            - name: value
+              hide: true
             - name: timestamp
               hide: true
         queries:

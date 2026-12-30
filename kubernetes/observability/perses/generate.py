@@ -26,10 +26,13 @@ def stat(name, expr, unit="decimal", desc=None, thresholds=None, decimals=None, 
     return _panel(name, desc, "StatChart", spec, [q(expr, legend)])
 
 
-def ts(name, *queries, unit="decimal", desc=None, stack=False, ymin=None):
+def ts(name, *queries, unit="decimal", desc=None, stack=False, ymin=None, colors=None, legend="small"):
+    """colors: hex per query (same order). legend: "small" or "medium" (long series names)."""
     # Legend on the right and compact, so the chart keeps the panel height.
-    spec = {"legend": {"position": "right", "mode": "table", "size": "small", "values": ["last"]},
+    spec = {"legend": {"position": "right", "mode": "table", "size": legend, "values": ["last"]},
             "yAxis": {"format": {"unit": unit}}}
+    if colors:
+        spec["querySettings"] = [{"queryIndex": i, "colorMode": "fixed", "colorValue": c} for i, c in enumerate(colors)]
     if ymin is None and unit.startswith("percent"):
         ymin = 0
     if ymin is not None:
@@ -47,6 +50,8 @@ def table(name, expr, columns, desc=None):
         if unit:
             c["format"] = {"unit": unit}
         cols.append(c)
+    if not any(label == "value" for label, _, _ in columns):
+        cols.append({"name": "value", "hide": True})
     cols.append({"name": "timestamp", "hide": True})
     return _panel(name, desc, "Table", {"columnSettings": cols}, [q(expr)])
 
@@ -377,6 +382,7 @@ dashboard("home", "feeds", "Data feeds (weather, water, transit, ships)", [
 # Alerts: Prometheus ALERTS / ALERTS_FOR_STATE plus Alertmanager's own metrics.
 # Watchdog (dead man's switch) and InfoInhibitor always fire by design and are hidden.
 REAL = 'alertname!~"Watchdog|InfoInhibitor"'
+SEVERITY_COLORS = ["#e5484d", "#f5a524", "#3e8ef7"]  # critical, warning, info
 FIRING = f'ALERTS{{alertstate="firing",{REAL}}}'
 dashboard("platform", "alerts", "Alerts (Alertmanager)", [
     ("Now", [
@@ -385,7 +391,7 @@ dashboard("platform", "alerts", "Alerts (Alertmanager)", [
         (stat("Info", f'count({FIRING[:-1]},severity="info"}}) or vector(0)'), S, 4),
         (stat("Pending", f'count(ALERTS{{alertstate="pending",{REAL}}}) or vector(0)', desc="Condition true, waiting for its 'for' duration"), S, 4),
         (stat("Silenced", 'max(alertmanager_silences{state="active"})'), S, 4),
-        (stat("Failed notifications (24h)", "sum(increase(alertmanager_notifications_failed_total[24h])) or vector(0)", decimals=0,
+        (stat("Failed sends (24h)", "sum(increase(alertmanager_notifications_failed_total[24h])) or vector(0)", decimals=0,
               thresholds=["green", (1, "red")], desc="Telegram or the Gatus watchdog webhook did not get an alert"), S, 4),
     ]),
     ("Firing", [
@@ -396,15 +402,16 @@ dashboard("platform", "alerts", "Alerts (Alertmanager)", [
                [("alertname", "Alert", None), ("severity", "Severity", None), ("namespace", "Namespace", None)]), L, 12),
     ]),
     ("History", [
-        (ts("Firing by severity", (f'count by (severity) ({FIRING[:-1]},severity=~"critical|warning|info"}})', "{{severity}}"), stack=True), L, 10),
-        (ts("Firing warnings and criticals", (f'count by (alertname) ({FIRING[:-1]},severity=~"critical|warning"}})', "{{alertname}}"), stack=True), L, 10),
+        (ts("Firing by severity", *[(f'count({FIRING[:-1]},severity="{sev}"}}) or vector(0)', sev) for sev in ("critical", "warning", "info")],
+            stack=True, colors=SEVERITY_COLORS), M, 10),
+        (ts("Firing warnings and criticals", (f'count by (alertname) ({FIRING[:-1]},severity=~"critical|warning"}})', "{{alertname}}"), stack=True, legend="medium"), 16, 10),
     ]),
     ("Delivery", [
-        (stat("Alertmanager config ok", "min(alertmanager_config_last_reload_successful)", thresholds=["red", (1, "green")]), S, 4),
-        (stat("Alertmanagers seen by Prometheus", "max(prometheus_notifications_alertmanagers_discovered)", thresholds=["red", (1, "green")]), S, 4),
-        (stat("Dropped by Prometheus (24h)", "sum(increase(prometheus_notifications_dropped_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "red")]), S, 4),
-        (stat("Rule evaluation failures (24h)", "sum(increase(prometheus_rule_evaluation_failures_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "orange")]), S, 4),
-        (stat("Active in Alertmanager", 'max(alertmanager_alerts{state="active"})'), S, 4),
+        (stat("Config ok", "min(alertmanager_config_last_reload_successful)", thresholds=["red", (1, "green")]), S, 4),
+        (stat("Alertmanagers found", "max(prometheus_notifications_alertmanagers_discovered)", thresholds=["red", (1, "green")]), S, 4),
+        (stat("Dropped (24h)", "sum(increase(prometheus_notifications_dropped_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "red")]), S, 4),
+        (stat("Rule failures (24h)", "sum(increase(prometheus_rule_evaluation_failures_total[24h])) or vector(0)", decimals=0, thresholds=["green", (1, "orange")]), S, 4),
+        (stat("Active", 'max(alertmanager_alerts{state="active"})'), S, 4),
         (stat("Suppressed", 'max(alertmanager_alerts{state="suppressed"})', desc="Inhibited or silenced"), S, 4),
         (ts("Notifications sent per hour", ("sum by (integration) (increase(alertmanager_notifications_total[1h])) > 0", "{{integration}}")), M, H),
         (ts("Failed notifications per hour", ("sum(increase(alertmanager_notifications_failed_total[1h]))", "failed")), M, H),

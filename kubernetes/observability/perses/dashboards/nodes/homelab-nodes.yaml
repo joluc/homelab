@@ -270,6 +270,8 @@ spec:
               header: Pod
             - name: container
               header: Container
+            - name: value
+              hide: true
             - name: timestamp
               hide: true
         queries:
