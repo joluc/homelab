@@ -1,7 +1,3 @@
-# Database configuration
-database:
-  connectionUrl: "" # will be overridden in homelab-secrets
-
 openbao:
   # Disable injector to save resources (enable later if needed)
   injector:
@@ -52,7 +48,8 @@ openbao:
           current_key    = "file:///openbao/seal/key"
         }
 
-    # Inject connection string from secret
+    # Storage DSN from the bootstrap-tier Secret openbao-db-creds (ansible playbook 08, value in
+    # secret.yaml): OpenBao needs it to start, so it can't come from OpenBao/ESO.
     extraSecretEnvironmentVars:
       - envName: BAO_PG_CONNECTION_URL
         secretName: openbao-db-creds
