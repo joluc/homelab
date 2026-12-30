@@ -1,0 +1,4 @@
+apiVersion: v2
+name: homebox
+version: 1.0.0
+description: Homebox home inventory (stuff.joluc.de), Pocket ID login, secrets from OpenBao via External Secrets

@@ -1,0 +1,53 @@
+image:
+  repository: ghcr.io/sysadminsmedia/homebox
+  tag: 0.27.1-rootless
+
+# Public, login only via Pocket ID (subdomain list in ansible playbook 03).
+host: stuff.joluc.de
+
+nodeSelector:
+  node-role.kubernetes.io/worker: "true"
+
+# Keep it off the 1 GB Pi 3 nodes.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+                - pi-04
+                - pi-05
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# SQLite and attachments (photos, receipts, manuals). Backed up by k8up.
+persistence:
+  storageClass: local-path
+  size: 5Gi
+
+# Secrets come from OpenBao secret/apps/homebox (templates/external-secret.yaml):
+# HBOX_AUTH_API_KEY_PEPPER, HBOX_OIDC_CLIENT_ID, HBOX_OIDC_CLIENT_SECRET.
+env:
+  HBOX_LOG_LEVEL: info
+  HBOX_LOG_FORMAT: text
+  HBOX_WEB_MAX_UPLOAD_SIZE: "20"
+  HBOX_OPTIONS_ALLOW_ANALYTICS: "false"
+  HBOX_OPTIONS_GITHUB_RELEASE_CHECK: "false"  # Renovate bumps the tag
+  # Accounts only through Pocket ID. OIDC creates a user on first login even with registration
+  # off, so who gets in is decided by the Pocket ID client (allowed groups).
+  HBOX_OPTIONS_ALLOW_REGISTRATION: "false"
+  HBOX_OPTIONS_ALLOW_LOCAL_LOGIN: "false"
+  HBOX_OPTIONS_TRUST_PROXY: "true"
+  HBOX_OPTIONS_HOSTNAME: stuff.joluc.de
+  HBOX_OIDC_ENABLED: "true"
+  HBOX_OIDC_ISSUER_URL: https://auth.joluc.de
+  HBOX_OIDC_AUTO_REDIRECT: "true"
+  HBOX_OIDC_BUTTON_TEXT: Sign in with Pocket ID

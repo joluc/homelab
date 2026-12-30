@@ -1,0 +1,52 @@
+image:
+  repository: bellamy/wallos
+  tag: 6.2.1
+
+# Public, login only via Pocket ID (subdomain list in ansible playbook 03).
+host: subs.joluc.de
+
+nodeSelector:
+  node-role.kubernetes.io/worker: "true"
+
+# nginx + php-fpm + cron: keep it off the 1 GB Pi 3 nodes.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: kubernetes.io/hostname
+              operator: NotIn
+              values:
+                - pi-04
+                - pi-05
+
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+
+# SQLite (db/) and uploaded logos (logos/), one volume. Backed up by k8up.
+persistence:
+  storageClass: local-path
+  size: 1Gi
+
+# OIDC_CLIENT_ID and OIDC_CLIENT_SECRET come from OpenBao secret/apps/wallos
+# (templates/external-secret.yaml). Env vars override the admin page settings.
+env:
+  TZ: Europe/Berlin
+  OIDC_ENABLED: "true"
+  OIDC_PROVIDER_NAME: Pocket ID
+  OIDC_ISSUER: https://auth.joluc.de
+  OIDC_REDIRECT_URL: https://subs.joluc.de/index.php
+  OIDC_LOGOUT_URL: https://auth.joluc.de/api/oidc/end-session
+  # Only the existing admin account, linked by its (verified) email on first Pocket ID login.
+  # It is created once through a port-forward, see templates/ingress.yaml.
+  OIDC_AUTO_CREATE_USER: "false"
+  OIDC_DISABLE_PASSWORD_LOGIN: "true"
+  OIDC_REQUIRE_EMAIL_VERIFIED: "true"
+  # In-cluster auth.joluc.de resolves to control-01's Tailscale IP (CoreDNS override), which
+  # Wallos' SSRF guard blocks as CGNAT. Without this the token exchange fails.
+  SSRF_ALLOWLIST: auth.joluc.de

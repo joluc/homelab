@@ -159,6 +159,20 @@ config:
             app: spliit
             namespace: spliit
             podSelector: app=spliit
+        - Homebox:
+            href: https://stuff.joluc.de
+            icon: homebox.svg
+            description: Inventory
+            app: homebox
+            namespace: homebox
+            podSelector: app=homebox
+        - Wallos:
+            href: https://subs.joluc.de
+            icon: wallos.png
+            description: Subscriptions
+            app: wallos
+            namespace: wallos
+            podSelector: app=wallos
         - Paste:
             href: https://paste.joluc.de
             icon: microbin.png

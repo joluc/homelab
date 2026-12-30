@@ -35,6 +35,8 @@ spec:
         # specter is a URL shortener — it only serves /s, / returns 404 by design.
         - https://specter.joluc.de/s
         - https://spliit.joluc.de
+        - https://stuff.joluc.de
+        - https://subs.joluc.de
         - https://thanos.joluc.de
         - https://todo.joluc.de
       labels:
