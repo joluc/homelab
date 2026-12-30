@@ -166,6 +166,28 @@ config:
             app: homebox
             namespace: homebox
             podSelector: app=homebox
+            # The homebox widget logs in with a password; the account is Pocket ID only, so read the
+            # stats with an API key (Profile → API Keys, hb_...) instead.
+            widget:
+              type: customapi
+              url: http://homebox.homebox.svc/api/v1/groups/statistics
+              refreshInterval: 300000
+              headers:
+                Authorization: "Bearer {{HOMEPAGE_VAR_HOMEBOX_KEY}}"
+              mappings:
+                - field: totalItems
+                  label: Items
+                  format: number
+                - field: totalLocations
+                  label: Locations
+                  format: number
+                - field: totalWithWarranty
+                  label: Warranty
+                  format: number
+                - field: totalItemPrice
+                  label: Value
+                  format: float
+                  suffix: " €"
         - Wallos:
             href: https://subs.joluc.de
             icon: wallos.png
@@ -173,6 +195,13 @@ config:
             app: wallos
             namespace: wallos
             podSelector: app=wallos
+            widget:
+              type: wallos
+              # Direct, not via Traefik: the widget sends the key as ?api_key=, which would land in
+              # the access logs. The wallos NetworkPolicy admits the homepage namespace for this.
+              url: http://wallos.wallos.svc
+              key: "{{HOMEPAGE_VAR_WALLOS_KEY}}"
+              fields: [activeSubscriptions, thisMonthlyCost, nextMonthlyCost, nextRenewingSubscription]
         - Paste:
             href: https://paste.joluc.de
             icon: microbin.png

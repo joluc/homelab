@@ -1,5 +1,6 @@
 # Only Traefik may reach Wallos, so every request (Bjørn's API calls included) goes through the
-# ingress, where the admin/users/data API routes are blocked. Kubelet probes from the node are
+# ingress, where the admin/users/data API routes are blocked. Exception: the Homepage widget,
+# which puts the API key in the query string; directly it stays out of Traefik's access logs. Kubelet probes from the node are
 # allowed by the k3s network policy controller. Egress stays open: logos, exchange rates, OIDC.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -14,4 +15,6 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels: {kubernetes.io/metadata.name: traefik}
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: homepage}
       ports: [{protocol: TCP, port: 80}]
