@@ -338,6 +338,8 @@ def process_requests(conn) -> None:
     for f in files[:50]:
         try:
             req = json.load(open(f))
+        except FileNotFoundError:
+            continue  # the other account's sorter (same schedule, shared queue) took it meanwhile
         except ValueError:
             req = {}
         if req.get("account", "netcup") != ACCOUNT:
@@ -390,7 +392,8 @@ def process_requests(conn) -> None:
             else:
                 status = "rejected: unknown action or folder not allowed"
         except Exception as e:  # noqa: BLE001
-            req, status = {"raw": os.path.basename(f)}, f"error: {e.__class__.__name__}"
+            keep = {k: req.get(k) for k in ("action", "account", "query") if req.get("action") == "search"}
+            req, status = {"raw": os.path.basename(f), **keep}, f"error: {e.__class__.__name__}"
         c.log(f"request {os.path.basename(f)}: {status}")
         if not DRY:
             req["status"], req["processed"] = status, datetime.now(timezone.utc).isoformat()
@@ -562,6 +565,17 @@ def add_rule(sender: str, folder: str, rules: list) -> str:
     return f"rule saved: {sender} -> {folder}"
 
 
+def search_uids(conn, since: str, field: str, word: str) -> set[int]:
+    """UIDs with word in FROM or SUBJECT. imaplib only sends ASCII, so non-ASCII words (umlauts) go as a
+    UTF-8 literal with CHARSET UTF-8; imaplib allows one literal per command, appended last."""
+    if word.isascii():
+        typ, data = conn.imap.uid("SEARCH", None, "SINCE", since, field, f'"{word}"')
+    else:
+        conn.imap.literal = word.encode()
+        typ, data = conn.imap.uid("SEARCH", "CHARSET", "UTF-8", "SINCE", since, field)
+    return {int(u) for u in (data[0].split() if typ == "OK" and data and data[0] else [])}
+
+
 def search(conn, query: str) -> list[dict]:
     """Read-only search for hermes: every word must appear in sender or subject; last 2 years, newest first."""
     words = [w for w in re.findall(r"[\w@.\-]{2,40}", query)][:5]
@@ -573,11 +587,15 @@ def search(conn, query: str) -> list[dict]:
         typ, _ = conn.imap.select(c.quote(enc(folder)), readonly=True)
         if typ != "OK":
             continue
-        crit = ["SINCE", since]
+        hits = None
         for w in words:
-            crit += ["OR", "FROM", f'"{w}"', "SUBJECT", f'"{w}"']
-        typ, data = conn.imap.uid("SEARCH", None, *crit)
-        uids = sorted((int(u) for u in (data[0].split() if typ == "OK" and data[0] else [])), reverse=True)[:10]
+            word_uids = set()
+            for field in ("FROM", "SUBJECT"):
+                word_uids |= search_uids(conn, since, field, w)
+            hits = word_uids if hits is None else hits & word_uids
+            if not hits:
+                break
+        uids = sorted(hits or (), reverse=True)[:10]
         if not uids:
             continue
         typ, data = conn.imap.uid("FETCH", ",".join(map(str, uids)), c.FETCH_ITEMS)
