@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-rewrites
+data:
+  rewrites.yaml: |
+    {{- toYaml (.Values.rewrites | default list) | nindent 4 }}

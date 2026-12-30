@@ -16,6 +16,8 @@ spec:
     metadata:
       labels:
         app: {{ .Release.Name }}
+      annotations:
+        checksum/rewrites: {{ toYaml .Values.rewrites | sha256sum }}
     spec:
       # On the host so AdGuard sees real client IPs (servicelb masquerades them)
       hostNetwork: true
@@ -24,6 +26,28 @@ spec:
       nodeSelector:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      initContainers:
+        # Apply the rewrites from values (see values.yaml). Skipped on a fresh install, where
+        # AdGuard writes its config only after the setup wizard.
+        - name: rewrites
+          image: {{ .Values.rewritesInit.image }}
+          securityContext:
+            runAsUser: 0
+          command: ["sh", "-c"]
+          args:
+            - |
+              f=/opt/adguardhome/conf/AdGuardHome.yaml
+              [ -f "$f" ] || { echo "no config yet, skipping"; exit 0; }
+              yq -i '.filtering.rewrites = load("/rewrites/rewrites.yaml")' "$f"
+              yq '.filtering.rewrites' "$f"
+          volumeMounts:
+            - name: config
+              mountPath: /opt/adguardhome/conf
+            - name: rewrites
+              mountPath: /rewrites
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 200m, memory: 64Mi}
       containers:
         - name: {{ .Release.Name }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -46,6 +70,9 @@ spec:
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
+        - name: rewrites
+          configMap:
+            name: {{ .Release.Name }}-rewrites
         - name: config
           persistentVolumeClaim:
             claimName: {{ .Release.Name }}-config

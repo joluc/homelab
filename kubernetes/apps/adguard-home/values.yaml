@@ -26,6 +26,20 @@ resources:
     cpu: 500m
     memory: 256Mi
 
+# DNS rewrites, owned by git: an init container writes this list into AdGuardHome.yaml on
+# every start, so rewrites added in the UI are dropped on the next restart. Changing the list
+# restarts AdGuard (Recreate: a few seconds without DNS).
+rewrites:
+  # UIs behind the tailscale-only allowlist: LAN and Tailscale clients go to control-01's
+  # Tailscale IP (Caddy listens there too). Public DNS still points at the public IP, so n8n's
+  # /webhook/ keeps working for outside callers.
+  - {domain: argocd.joluc.de, answer: 100.97.29.99, enabled: true}
+  - {domain: secrets.joluc.de, answer: 100.97.29.99, enabled: true}
+  - {domain: n8n.joluc.de, answer: 100.97.29.99, enabled: true}
+
+rewritesInit:
+  image: mikefarah/yq:4.55.1
+
 # DNS is served on this node's LAN IP (192.168.1.192), handed out by the Express-7 DHCP
 nodeSelector:
   kubernetes.io/hostname: pi-01
