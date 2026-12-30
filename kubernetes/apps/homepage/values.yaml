@@ -56,6 +56,9 @@ config:
       Network:
         style: row
         columns: 4
+      Webhosting:
+        style: row
+        columns: 4
       Health:
         style: row
         columns: 4
@@ -239,13 +242,44 @@ config:
               url: https://192.168.1.1
               key: "{{HOMEPAGE_VAR_UNIFI_KEY}}"
               fields: [uptime, wan, lan_users, wlan_users]
+
+    - Webhosting:
+        - netcup:
+            href: https://www.customercontrolpanel.de
+            icon: mdi-web
+            description: Webhosting 8000, sites and mail (blackbox)
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 120000
+              metrics:
+                - label: Sites up
+                  query: count(probe_success{job="probe/blackbox-exporter/webhosting"} == 1) or vector(0)
+                - label: Sites
+                  query: count(probe_success{job="probe/blackbox-exporter/webhosting"})
+                - label: Mail up
+                  query: count(probe_success{service="webhosting-mail"} == 1) or vector(0)
+                - label: Cert days
+                  query: min(probe_ssl_earliest_cert_expiry{group="webhosting"} - time()) / 86400
+                  format:
+                    type: number
+                    options:
+                      maximumFractionDigits: 0
         - Uptime Kuma:
-            href: https://status.joluc.de
+            href: https://status.joluc.de/status/webhosting
             icon: uptime-kuma.svg
-            description: Status page
+            description: Public status page
             app: uptime-kuma
             namespace: uptime-kuma
             podSelector: app=uptime-kuma
+            widget:
+              type: uptimekuma
+              url: http://uptime-kuma.uptime-kuma.svc
+              slug: webhosting
+        - Watchtower:
+            href: https://watch.joluc.de
+            icon: gatus.svg
+            description: Gatus, group webhosting
 
     - Health:
         - Cluster:
@@ -421,6 +455,19 @@ config:
                       maximumFractionDigits: 1
 
   bookmarks.yaml: |
+    - Webhosting:
+        - audeor.de:
+            - abbr: AU
+              href: https://audeor.de
+        - hdhormann.de:
+            - abbr: HH
+              href: https://hdhormann.de
+        - janrobertmenz.de:
+            - abbr: JR
+              href: https://janrobertmenz.de
+        - kunstdurst:
+            - abbr: KD
+              href: https://kunstdurst.jarome.jolusch.de
     - Code:
         - homelab:
             - abbr: HL

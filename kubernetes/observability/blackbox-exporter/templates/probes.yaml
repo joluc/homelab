@@ -201,3 +201,75 @@ spec:
       labels:
         probed_by: blackbox-exporter
         service: adguard-blocking
+---
+# Websites outside the cluster (netcup Webhosting 8000, joluc.de on Cloudflare). Same list as
+# webhosting_sites in ansible/playbooks/07-setup-watchtower.yaml. group=webhosting keeps them
+# out of EndpointManyDown (a netcup outage is not a homelab outage).
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: webhosting
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 120s
+  module: http_2xx_3xx
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://audeor.de
+        - https://hdhormann.de
+        - https://janrobertmenz.de
+        - https://joluc.de
+        - https://kunstdurst.jarome.jolusch.de
+      labels:
+        probed_by: blackbox-exporter
+        group: webhosting
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: webhosting-imaps
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 300s
+  module: imaps
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - mxe97a.netcup.net:993
+      labels:
+        probed_by: blackbox-exporter
+        group: webhosting
+        service: webhosting-mail
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: webhosting-smtps
+  namespace: blackbox-exporter
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 300s
+  module: smtps
+  prober:
+    url: blackbox-exporter-prometheus-blackbox-exporter.blackbox-exporter.svc:9115
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - mxe97a.netcup.net:465
+      labels:
+        probed_by: blackbox-exporter
+        group: webhosting
+        service: webhosting-mail

@@ -122,6 +122,26 @@ prometheus-blackbox-exporter:
             - send: "QUIT"
           tls_config:
             insecure_skip_verify: true
+      # netcup webhosting mail (implicit TLS, verified *.netcup.net cert): greeting after the
+      # handshake. Expiry comes with it as probe_ssl_earliest_cert_expiry.
+      imaps:
+        prober: tcp
+        timeout: 15s
+        tcp:
+          tls: true
+          preferred_ip_protocol: ip4
+          query_response:
+            - expect: "^\\* OK"
+            - send: "a1 LOGOUT"
+      smtps:
+        prober: tcp
+        timeout: 15s
+        tcp:
+          tls: true
+          preferred_ip_protocol: ip4
+          query_response:
+            - expect: "^220 "
+            - send: "QUIT"
       # Plain ping, for the Express-7 Tailscale subnet router (see probes.yaml).
       icmp:
         prober: icmp
