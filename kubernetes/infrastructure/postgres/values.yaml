@@ -8,6 +8,24 @@ postgresql:
         # For simplicity in homelab, we can use initdbScripts
 
   primary:
+    # Only the apps with a database here may connect (plus Prometheus for the exporter).
+    # Add the namespace when a new app gets a database. Kubelet probes are exec, unaffected.
+    networkPolicy:
+      enabled: true
+      allowExternal: false
+      addExternalClientAccess: false
+      extraIngress:
+        - from:
+            - namespaceSelector:
+                matchExpressions:
+                  - key: kubernetes.io/metadata.name
+                    operator: In
+                    values: [hedgedoc, immich, n8n, nextcloud, openbao, paperless, plausible, pocket-id, spliit, vikunja]
+          ports: [{protocol: TCP, port: 5432}]
+        - from:
+            - namespaceSelector:
+                matchLabels: {kubernetes.io/metadata.name: kube-prometheus-stack}
+          ports: [{protocol: TCP, port: 9187}]
     persistence:
       enabled: true
       size: 20Gi

@@ -23,3 +23,16 @@ redis:
   # Disable metrics for now to save resources
   metrics:
     enabled: false
+  # Only addy and Paperless use this Redis. Add the namespace when another app does.
+  networkPolicy:
+    enabled: true
+    allowExternal: false
+    addExternalClientAccess: false
+    extraIngress:
+      - from:
+          - namespaceSelector:
+              matchExpressions:
+                - key: kubernetes.io/metadata.name
+                  operator: In
+                  values: [addy, paperless]
+        ports: [{protocol: TCP, port: 6379}]
