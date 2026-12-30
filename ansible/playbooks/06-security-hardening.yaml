@@ -310,6 +310,16 @@
         from_ip: 100.64.0.0/10
       when: "'control_plane' in group_names"
 
+    # A hand-added "6443/tcp ALLOW Anywhere" rule kept the API public. kubectl uses
+    # 100.97.29.99 now; watch-01 checks that the public port stays closed.
+    - name: Control Plane - Remove public K3s API rule
+      community.general.ufw:
+        rule: allow
+        port: "6443"
+        proto: tcp
+        delete: true
+      when: "'control_plane' in group_names"
+
     - name: Control Plane - Allow Traefik HTTP/HTTPS
       community.general.ufw:
         rule: allow

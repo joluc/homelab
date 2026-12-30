@@ -208,12 +208,13 @@
                 - "[CONNECTED] == true"
               alerts:
                 - type: telegram
-            - name: k3s-api
+            # The k3s API is Tailscale-only: alert if it ever becomes reachable publicly.
+            - name: k3s-api-not-public
               group: control-01
               url: "tcp://{{ control_plane_ip }}:6443"
-              interval: 60s
+              interval: 5m
               conditions:
-                - "[CONNECTED] == true"
+                - "[CONNECTED] == false"
               alerts:
                 - type: telegram
             - name: minecraft

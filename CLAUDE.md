@@ -215,7 +215,7 @@ kubectl get pods -A | grep service-name
 
 ### Watchtower (outside monitoring)
 - Gatus on the IONOS box `watch-01` (85.215.234.172), status page `https://watch.joluc.de` behind Caddy basic auth (user/password in the ansible secret.yaml; not Pocket ID, so it works when the cluster is down), own Cloudflare A record. Only the Watchdog push path is open, guarded by its bearer token. Independent of the cluster: other provider, network and DNS. Managed by `ansible/playbooks/07-setup-watchtower.yaml`; Gatus is built from the tagged source (no upstream binaries), pinned `gatus_version`, secrets in `/etc/gatus/env`.
-- Checks: the same 26 sites as the in-cluster blackbox exporter (same healthy status codes, plus cert > 14 days), and control-01 ping, SSH, k3s API, Minecraft. No SMTP check: IONOS blocks outbound port 25 from watch-01; addy SMTP is covered by the in-cluster blackbox probe `addy-smtp`.
+- Checks: the same 26 sites as the in-cluster blackbox exporter (same healthy status codes, plus cert > 14 days), and control-01 ping, SSH, Minecraft, plus `k3s-api-not-public` (alerts if public :6443 opens again). No SMTP check: IONOS blocks outbound port 25 from watch-01; addy SMTP is covered by the in-cluster blackbox probe `addy-smtp`.
 - Dead man's switch: Alertmanager routes the always-firing `Watchdog` alert (receiver `deadmans-switch`, in homelab-secrets) to Gatus every 2m. No push for 10m → Telegram alert from outside: cluster, Prometheus or Alertmanager is down.
 - Alerts use Alertmanager's Telegram bot (`joluc_homelab_bot`, send-only). If that token is rotated, update both homelab-secrets and `gatus_telegram_token` in the ansible secret.yaml, then rerun 07.
 - When adding a site to the blackbox probes, add it to `sites_2xx_3xx` / `sites_401` in 07 as well.
@@ -224,6 +224,7 @@ kubectl get pods -A | grep service-name
 - VXLAN overlay runs over Tailscale mesh (`flannel-iface: tailscale0`)
 - Control plane `node-ip: 100.97.29.99` (Tailscale IP, not public IP)
 - Required so VXLAN tunnels route through Tailscale instead of public internet
+- k3s API (:6443) is Tailscale-only (UFW in 06). kubectl uses `https://100.97.29.99:6443`, so the `homelab` Tailscale profile must be active.
 
 ### AdGuard is the LAN DNS (critical SPoF)
 - The Express-7 DHCP hands out `192.168.1.192` (pi-01) as the only DNS. AdGuard runs there with `hostNetwork` (real client IPs, no servicelb), web UI on host port 3000 because servicelb's Traefik hostPort owns :80 on LAN nodes. If the pod or pi-01 is down, the house has no DNS. Quick rollback: set DNS back to Auto in the Express-7 network settings.
