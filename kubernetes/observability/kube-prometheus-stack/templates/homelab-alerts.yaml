@@ -504,6 +504,22 @@ spec:
     # External Secrets Operator: secrets synced from OpenBao (secret/<group>/<app>).
     # A failing sync keeps the last good Secret, so apps run on; only changes stall.
     # ----------------------------------------------------------------------
+    # Cloudflare analytics (kubernetes/observability/cloudflare-exporter): data only, so a
+    # broken exporter is a warning. Token problems show up as zone scrape failures.
+    - name: homelab-cloudflare
+      rules:
+        - alert: CloudflareExporterStale
+          expr: (time() - cloudflare_exporter_last_success_timestamp_seconds > 3600) or absent(cloudflare_exporter_last_success_timestamp_seconds)
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Cloudflare analytics not updated for over an hour"
+            description: |
+              cloudflare-exporter has not completed a scrape of all zones for 1h. Check its logs
+              (kubectl -n cloudflare-exporter logs deploy/cloudflare-exporter); an expired or
+              revoked token (OpenBao secret/observability/cloudflare-exporter) is the usual cause.
+
     - name: homelab-external-secrets
       rules:
         - alert: ExternalSecretNotSynced

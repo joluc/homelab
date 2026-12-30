@@ -265,6 +265,30 @@ config:
                     type: number
                     options:
                       maximumFractionDigits: 0
+        - Cloudflare:
+            href: https://dash.cloudflare.com
+            icon: cloudflare.svg
+            description: Proxied zones, last 24h
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+              refreshInterval: 300000
+              metrics:
+                - label: Requests
+                  query: sum(cloudflare_zone_requests_24h)
+                  format:
+                    type: number
+                - label: Threats
+                  query: sum(cloudflare_zone_threats_24h)
+                - label: 5xx
+                  query: sum(cloudflare_zone_responses_24h{status_class="5xx"})
+                - label: Cached
+                  query: sum(cloudflare_zone_cached_requests_24h) / clamp_min(sum(cloudflare_zone_requests_24h), 1) * 100
+                  format:
+                    type: number
+                    suffix: " %"
+                    options:
+                      maximumFractionDigits: 0
         - Uptime Kuma:
             href: https://status.joluc.de/status/webhosting
             icon: uptime-kuma.svg

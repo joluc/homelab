@@ -1,41 +1,21 @@
 # Token: OpenBao secret/observability/cloudflare-exporter, property CF_API_TOKEN (see
 # templates/external-secret.yaml). User-level, read-only: Zone Analytics Read, Account Analytics
-# Read, Account Settings Read (account discovery). No write permission of any kind.
-cloudflare-exporter:
-  fullnameOverride: cloudflare-exporter
-  image:
-    tag: "0.5.0"
-    pullPolicy: IfNotPresent
-  secretRef: cloudflare-exporter-secrets
-  env:
-    # All zones are on the free plan: query only the datasets it includes.
-    - name: FREE_TIER
-      value: "true"
-    # Every zone of the account. Cloudflare's analytics lag a few minutes (SCRAPE_DELAY 300s).
-    - name: SCRAPE_INTERVAL
-      value: "300"
-  service:
-    addPrometheusScrapeAnnotation: false
-  serviceMonitor:
-    enabled: true
-    interval: 5m
-    timeout: 60s
-  podSecurityContext:
-    runAsNonRoot: true
-    runAsUser: 65532
-    seccompProfile:
-      type: RuntimeDefault
-  securityContext:
-    allowPrivilegeEscalation: false
-    readOnlyRootFilesystem: true
-    capabilities:
-      drop: ["ALL"]
-  resources:
-    requests:
-      cpu: 10m
-      memory: 32Mi
-    limits:
-      cpu: 200m
-      memory: 96Mi
-  nodeSelector:
-    node-role.kubernetes.io/worker: "true"
+# Read, Account Settings Read. No write permission of any kind.
+# The exporter is files/exporter.py (stdlib Python, mounted from a ConfigMap): the lablabs
+# exporter skips free-plan zones entirely, and all zones here are on the free plan.
+image:
+  repository: python
+  tag: 3.13-alpine
+
+scrapeInterval: 300
+
+resources:
+  requests:
+    cpu: 5m
+    memory: 24Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+
+nodeSelector:
+  node-role.kubernetes.io/worker: "true"
