@@ -20,6 +20,9 @@ spec:
 # and api/users/register.php, and later ones when registrations are open. Never from outside:
 # the admin was made once through a port-forward
 #   kubectl -n wallos port-forward deploy/wallos 8282:80   →  http://localhost:8282
+# Also blocked: the API's admin, user and data routes. Bjørn (hermes-agent) uses Jonathan's API key,
+# which is user 1 and would otherwise open admin settings, users, API keys, backup/restore and
+# import. The web UI uses none of these (it talks to endpoints/, not api/).
 # Traefik has no deny middleware, so allow a source range that never matches (403).
 apiVersion: traefik.io/v1alpha1
 kind: Middleware
@@ -49,7 +52,21 @@ spec:
                 name: {{ .Release.Name }}
                 port:
                   number: 80
-          - path: /api/users/register.php
+          - path: /api/admin/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+          - path: /api/users/
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ .Release.Name }}
+                port:
+                  number: 80
+          - path: /api/data/
             pathType: Prefix
             backend:
               service:

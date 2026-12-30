@@ -86,7 +86,7 @@ kubernetes/
 - **Gaming**: Minecraft Java (minecraft.joluc.de)
 - **Email aliases**: addy.io (alias.joluc.de UI/API; mail on a separate alias domain, see Edge)
 - **Inventory**: Homebox (stuff.joluc.de), Pocket ID only; OIDC creates accounts on first login, so the Pocket ID client's allowed groups decide who gets in
-- **Subscriptions**: Wallos (subs.joluc.de), Pocket ID only, no auto-created users. `registration.php` and `api/users/register.php` are blocked at the ingress (the first account becomes admin); new accounts only via `kubectl -n wallos port-forward deploy/wallos 8282:80`
+- **Subscriptions**: Wallos (subs.joluc.de), Pocket ID only, no auto-created users. `registration.php` and `api/users/register.php` are blocked at the ingress (the first account becomes admin); new accounts only via `kubectl -n wallos port-forward deploy/wallos 8282:80`. Bjørn (hermes-agent) adds and edits subscriptions with Jonathan's API key (OpenBao `secret/apps/hermes-agent` `WALLOS_API_KEY`) through the wrapper `files/wallos/subs.py` and the `subscriptions` skill; it goes through Traefik (`traefik.traefik.svc`, Host `subs.joluc.de`) because the ingress blocks `/api/admin/`, `/api/users/`, `/api/data/` and a NetworkPolicy only admits Traefik
 
 ## Code Conventions
 

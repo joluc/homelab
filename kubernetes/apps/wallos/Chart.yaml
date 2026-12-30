@@ -1,4 +1,4 @@
 apiVersion: v2
 name: wallos
-version: 1.0.0
+version: 1.1.0
 description: Wallos subscription tracker (subs.joluc.de), Pocket ID login, OIDC client from OpenBao via External Secrets

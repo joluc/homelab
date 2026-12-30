@@ -1,0 +1,53 @@
+{{- if .Values.wallos.enabled }}
+# subscriptions skill: hermes calls the Wallos API only through files/wallos/subs.py.
+# WALLOS_API_KEY (Jonathan's key) comes from OpenBao secret/apps/hermes-agent. The Wallos ingress
+# blocks /api/admin/, /api/users/ and /api/data/, and its NetworkPolicy only lets Traefik in, so
+# the key can't reach admin endpoints from here.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: {{ .Release.Name }}-wallos
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: subscriptions
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: {{ .Release.Name }}-wallos
+    creationPolicy: Owner
+    template:
+      data:
+        WALLOS_URL: {{ .Values.wallos.url | quote }}
+        WALLOS_HOST: {{ .Values.wallos.host | quote }}
+        WALLOS_API_KEY: "{{`{{ .key }}`}}"
+  data:
+    - secretKey: key
+      remoteRef:
+        key: apps/hermes-agent
+        property: WALLOS_API_KEY
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-wallos
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: subscriptions
+data:
+  subs.py: |-
+{{ .Files.Get "files/wallos/subs.py" | indent 4 }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-skill-subscriptions
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/component: subscriptions
+data:
+  SKILL.md: |-
+{{ .Files.Get "files/skills/subscriptions/SKILL.md" | indent 4 }}
+{{- end }}

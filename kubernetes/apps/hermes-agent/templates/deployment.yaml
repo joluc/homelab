@@ -21,6 +21,9 @@ spec:
         {{- if .Values.aliases.enabled }}
         checksum/aliases: {{ include (print $.Template.BasePath "/aliases.yaml") . | sha256sum }}
         {{- end }}
+        {{- if .Values.wallos.enabled }}
+        checksum/wallos: {{ include (print $.Template.BasePath "/wallos.yaml") . | sha256sum }}
+        {{- end }}
       labels:
         app.kubernetes.io/name: {{ .Chart.Name }}
         app.kubernetes.io/instance: {{ .Release.Name }}
@@ -51,6 +54,11 @@ spec:
             - secretRef:
                 name: {{ .Release.Name }}-addy
             {{- end }}
+            {{- if .Values.wallos.enabled }}
+            # Wallos API key, used only through /opt/data/scripts/wallos/subs.py
+            - secretRef:
+                name: {{ .Release.Name }}-wallos
+            {{- end }}
           volumeMounts:
             - name: data
               mountPath: /opt/data
@@ -70,9 +78,25 @@ spec:
               mountPath: /opt/data/skills/productivity/email-aliases
               readOnly: true
             {{- end }}
+            {{- if .Values.wallos.enabled }}
+            - name: wallos-scripts
+              mountPath: /opt/data/scripts/wallos
+              readOnly: true
+            - name: skill-subscriptions
+              mountPath: /opt/data/skills/productivity/subscriptions
+              readOnly: true
+            {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
       volumes:
+        {{- if .Values.wallos.enabled }}
+        - name: wallos-scripts
+          configMap:
+            name: {{ .Release.Name }}-wallos
+        - name: skill-subscriptions
+          configMap:
+            name: {{ .Release.Name }}-skill-subscriptions
+        {{- end }}
         {{- if .Values.aliases.enabled }}
         - name: addy-scripts
           configMap:

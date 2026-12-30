@@ -54,3 +54,11 @@ aliases:
   url: http://oauth2-proxy-addy.oauth2-proxy-addy.svc:80   # proxy's skip-auth /api route; addy:8000 is NetworkPolicy-locked
   domain: ""                         # will be overridden in homelab-secrets
   apiToken: ""                       # will be overridden in homelab-secrets (addy API key "bjorn")
+
+# subscriptions skill (Wallos, subs.joluc.de). Key in OpenBao secret/apps/hermes-agent WALLOS_API_KEY.
+# Through Traefik, not the wallos Service: the ingress blocks admin/users/data and the NetworkPolicy
+# only admits Traefik.
+wallos:
+  enabled: true
+  url: http://traefik.traefik.svc
+  host: subs.joluc.de
