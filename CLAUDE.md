@@ -182,6 +182,7 @@ ansible-playbook -i inventory playbooks/02-setup-tailscale.yaml
 ansible-playbook -i inventory playbooks/03-setup-gateway.yaml
 ansible-playbook -i inventory playbooks/04-install-k3s.yaml
 ansible-playbook -i inventory playbooks/05-install-argocd.yaml
+ansible-playbook -i inventory playbooks/08-bootstrap-secrets.yaml  # bootstrap-tier Secrets (OpenBao seal key), values in secret.yaml
 ```
 
 ### Manual Operations
