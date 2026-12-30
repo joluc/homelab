@@ -118,11 +118,6 @@ config:
             app: paperless
             namespace: paperless
             podSelector: app=paperless-main
-            widget:
-              type: paperlessngx
-              # Public URL: Django rejects the in-cluster Host (ALLOWED_HOSTS from PAPERLESS_URL).
-              url: https://docs.joluc.de
-              key: "{{HOMEPAGE_VAR_PAPERLESS_TOKEN}}"
         - Nextcloud:
             href: https://nextcloud.joluc.de
             icon: nextcloud.svg
@@ -197,11 +192,6 @@ config:
             app: immich
             namespace: immich
             podSelector: app.kubernetes.io/instance=immich
-            widget:
-              type: immich
-              url: http://immich-server.immich.svc:2283
-              key: "{{HOMEPAGE_VAR_IMMICH_KEY}}"
-              version: 2
         - Jellyfin:
             href: https://kino.joluc.de
             icon: jellyfin.svg
