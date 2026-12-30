@@ -324,7 +324,7 @@ kubectl logs -n argocd deployment/argocd-application-controller
 - [Security Summary](docs/SECURITY-SUMMARY.md) - Security overview
 - [Security Report](docs/SECURITY-REPORT.md) - Complete security audit
 - [Services Quick Reference](docs/SERVICES-QUICK-REF.md) - All service URLs and configs
-- [OpenBao Usage](docs/openbao-usage.md) - Secret management guide
+- [OpenBao + ESO plan](docs/plans/openbao-external-secrets.md) - Secret management: OpenBao, External Secrets Operator, migration off homelab-secrets
 - [Network Architecture](docs/network/README.md) - Network topology and routing
 
 ### Important Files
