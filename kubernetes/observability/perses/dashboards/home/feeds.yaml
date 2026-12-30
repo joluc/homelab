@@ -7,7 +7,7 @@ spec:
   display:
     name: Data feeds (weather, water, transit, ships)
   duration: 6h
-  refreshInterval: 1m
+  refreshInterval: 5m
   variables: []
   panels:
     '0_0':

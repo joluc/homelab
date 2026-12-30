@@ -367,9 +367,10 @@ spec:
 
         - alert: IngressWriteBurst
           # Abuse signal, e.g. someone mass-posting to the open paste.joluc.de.
+          # Perses and Grafana send dashboard queries as POST (reads), so they are excluded.
           expr: |
             sum by (service) (
-              increase(traefik_service_requests_total{method=~"POST|PUT|PATCH|DELETE", service!~"immich-.*|nextcloud-.*"}[15m])
+              increase(traefik_service_requests_total{method=~"POST|PUT|PATCH|DELETE", service!~"immich-.*|nextcloud-.*|perses-.*|kube-prometheus-stack-grafana-.*"}[15m])
             ) > 300
           for: 10m
           keep_firing_for: 30m
@@ -379,8 +380,10 @@ spec:
             summary: "{{`{{ $labels.service }}`}}: {{`{{ $value | printf \"%.0f\" }}`}} write requests in 15m"
             description: |
               Unusual number of POST/PUT/PATCH/DELETE requests to {{`{{ $labels.service }}`}}.
-              For paste.joluc.de this likely means abuse: check the microbin logs for client IPs
-              and turn the uploader password back on (MICROBIN_READONLY + MICROBIN_UPLOADER_PASSWORD).
+              Check that service's access log for which paths and whether requests are authenticated.
+              Client IPs are not logged anywhere yet (Caddy on control-01 has no access log).
+              If the service is microbin (paste.joluc.de), turn the uploader password back on
+              (MICROBIN_READONLY + MICROBIN_UPLOADER_PASSWORD).
 
         - alert: IngressRequestFlood
           # Sustained ~10 req/s on a single service for half an hour: scanner, scraper or a looping client.

@@ -66,7 +66,7 @@ def dashboard(project, name, title, rows, variables=None, duration="6h"):
             grid.append({"x": x, "y": y, "width": w, "height": h, "content": {"$ref": f"#/spec/panels/{key}"}})
             x += w
         layouts.append({"kind": "Grid", "spec": {"display": {"title": row_title, "collapse": {"open": True}}, "items": grid}})
-    spec = {"display": {"name": title}, "duration": duration, "refreshInterval": "1m",
+    spec = {"display": {"name": title}, "duration": duration, "refreshInterval": "5m",
             "variables": variables or [], "panels": panels, "layouts": layouts}
     d = {"kind": "Dashboard", "metadata": {"name": name, "project": project}, "spec": spec}
     path = os.path.join(HERE, "dashboards", project, f"{name}.yaml")

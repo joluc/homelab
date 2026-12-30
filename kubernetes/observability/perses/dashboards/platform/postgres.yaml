@@ -7,7 +7,7 @@ spec:
   display:
     name: PostgreSQL (shared)
   duration: 6h
-  refreshInterval: 1m
+  refreshInterval: 5m
   variables: []
   panels:
     '0_0':
