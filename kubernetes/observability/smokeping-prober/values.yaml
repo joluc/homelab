@@ -14,10 +14,9 @@ targets:
       - 192.168.1.1      # gateway (LAN baseline)
       - 1.1.1.1
       - 8.8.8.8
-      - 9.9.9.9
       - 159.195.63.121   # control-01, public
       - 100.97.29.99     # control-01 via Tailscale
-    interval: 1s
+    interval: 10s
     network: ip4
     protocol: udp        # unprivileged ping socket
 

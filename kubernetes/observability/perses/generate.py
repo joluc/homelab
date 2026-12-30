@@ -46,11 +46,18 @@ def table(name, expr, columns, desc=None):
     return _panel(name, desc, "Table", {"columnSettings": cols}, [q(expr)])
 
 
+def md(name, text):
+    return _panel(name, None, "Markdown", {"text": text}, [])
+
+
 def _panel(name, desc, kind, spec, queries):
     display = {"name": name}
     if desc:
         display["description"] = desc
-    return {"kind": "Panel", "spec": {"display": display, "plugin": {"kind": kind, "spec": spec}, "queries": queries}}
+    panel = {"kind": "Panel", "spec": {"display": display, "plugin": {"kind": kind, "spec": spec}}}
+    if queries:
+        panel["spec"]["queries"] = queries
+    return panel
 
 
 def dashboard(project, name, title, rows, variables=None, duration="6h"):
@@ -112,6 +119,88 @@ dashboard("home", "adguard", "AdGuard Home (LAN DNS)", [
         (table("Top clients", "topk(15, sum by (client) (adguard_top_clients))", [("client", "Client", None), ("value", "Queries", "decimal")]), M, 10),
         (table("Top blocked domains", "topk(15, sum by (domain) (adguard_top_blocked_domains))", [("domain", "Domain", None), ("value", "Blocked", "decimal")]), M, 10),
         (table("Top queried domains", "topk(15, sum by (domain) (adguard_top_queried_domains))", [("domain", "Domain", None), ("value", "Queries", "decimal")]), M, 10),
+    ]),
+])
+
+# Internet at home: smokeping-prober pings from pi-01 every 10s, plus the Express-7's own view.
+PING_NAMES = {"192.168.1.1": "gateway (LAN)", "1.1.1.1": "Cloudflare", "8.8.8.8": "Google",
+              "159.195.63.121": "control-01 (internet)", "100.97.29.99": "control-01 (Tailscale)"}
+INET = 'host=~"1.1.1.1|8.8.8.8"'
+GW = 'host="192.168.1.1"'
+TUNNEL = 'host="100.97.29.99"'
+
+
+def named(expr):
+    for ip, name in PING_NAMES.items():
+        expr = f'label_replace({expr}, "target", "{name}", "host", "{ip}")'
+    return expr
+
+
+def ping_avg(sel=""):
+    return (f"sum by (host) (rate(smokeping_response_duration_seconds_sum{{{sel}}}[15m]))"
+            f" / sum by (host) (rate(smokeping_response_duration_seconds_count{{{sel}}}[15m]))")
+
+
+def ping_q(q, sel=""):
+    return f"histogram_quantile({q}, sum by (host, le) (rate(smokeping_response_duration_seconds_bucket{{{sel}}}[15m])))"
+
+
+def ping_loss(sel="", w="15m"):
+    return (f"1 - sum by (host) (rate(smokeping_response_duration_seconds_count{{{sel}}}[{w}]))"
+            f" / sum by (host) (rate(smokeping_requests_total{{{sel}}}[{w}]))")
+
+
+JITTER = f"{ping_q(0.95)} - {ping_q(0.5)}"
+dashboard("home", "internet", "Internet at home", [
+    ("Right now", [
+        (stat("Internet (WAN)", "max(unpoller_device_wan_status)", thresholds=["red", (1, "green")], desc="Express-7 WAN link"), S, 4),
+        (stat("Latency", f"avg({ping_avg(INET)})", unit="seconds", thresholds=["green", (0.04, "orange"), (0.08, "red")],
+              desc="Average ping to Cloudflare and Google, last 15m"), S, 4),
+        (stat("Jitter", f"avg({ping_q(0.95, INET)} - {ping_q(0.5, INET)})", unit="seconds", thresholds=["green", (0.01, "orange"), (0.03, "red")],
+              desc="p95 minus median ping, last 15m"), S, 4),
+        (stat("Packet loss", f"avg({ping_loss(INET, '15m')})", unit="percent-decimal", decimals=2,
+              thresholds=["green", (0.01, "orange"), (0.05, "red")], desc="Internet targets, last 15m"), S, 4),
+        (stat("Gateway (LAN)", ping_avg(GW), unit="seconds", thresholds=["green", (0.005, "orange"), (0.02, "red")],
+              desc="pi-01 to the Express-7; high here means LAN, not internet"), S, 4),
+        (stat("Tunnel to control-01", ping_loss(TUNNEL, "15m"), unit="percent-decimal", decimals=2,
+              thresholds=["green", (0.01, "orange"), (0.05, "red")], desc="Loss via the Express-7 Tailscale subnet router (cluster lifeline)"), S, 4),
+        (stat("Drops (24h)", "max(increase(unpoller_site_internet_drops_total[24h]))", decimals=0, thresholds=["green", (1, "orange"), (3, "red")]), S, 4),
+        (stat("WAN up for", "max(unpoller_device_wan_uptime_stats_uptime_seconds)", unit="seconds"), S, 4),
+        (stat("Download now", 'max(unpoller_device_wan_receive_rate_bytes{port="eth1"})', unit="bytes/sec"), S, 4),
+        (stat("Upload now", 'max(unpoller_device_wan_transmit_rate_bytes{port="eth1"})', unit="bytes/sec"), S, 4),
+        (stat("Speedtest down", "max(unpoller_speedtest_download_mbps) * 1e6 / 8", unit="bytes/sec", desc="Last UniFi speedtest"), S, 4),
+        (stat("Speedtest up", "max(unpoller_speedtest_upload_mbps) * 1e6 / 8", unit="bytes/sec"), S, 4),
+    ]),
+    ("Latency, jitter, loss (pings from pi-01, every 10s)", [
+        (ts("Latency (avg)", (named(ping_avg()), "{{target}}"), unit="seconds"), L, H),
+        (ts("Latency (p95)", (named(ping_q(0.95)), "{{target}}"), unit="seconds"), L, H),
+        (ts("Jitter (p95 - median)", (named(JITTER), "{{target}}"), unit="seconds"), L, H),
+        (ts("Packet loss", (named(ping_loss()), "{{target}}"), unit="percent-decimal"), L, H),
+    ]),
+    ("Where is the problem?", [
+        (md("How to read this", """| Bad ... | ... while fine | Likely cause |
+|---|---|---|
+| gateway (LAN) | | LAN, switch, pi-01 itself |
+| Cloudflare / Google | gateway | provider (WAN) |
+| control-01 (internet) | Cloudflare / Google | route to netcup |
+| control-01 (Tailscale) | control-01 (internet) | Express-7 Tailscale tunnel: workers go NotReady, see docs/incident-2026-11-tailscale-subnet-router.md |
+
+Speedtest values only change when the Express-7 runs a test (schedule in UniFi: Internet settings)."""), 24, 6),
+    ]),
+    ("UniFi view (Express-7)", [
+        (ts("WAN monitor latency", ("max by (target, monitor_type) (unpoller_device_wan_monitor_latency_average_seconds)", "{{monitor_type}} {{target}}"), unit="seconds"), M, H),
+        (ts("WAN monitor availability", ("min by (target, monitor_type) (unpoller_device_wan_monitor_availability_percent)", "{{monitor_type}} {{target}}"), unit="percent"), M, H),
+        (ts("Drops and WAN errors per hour", ("max(increase(unpoller_site_internet_drops_total[1h]))", "internet drops"),
+            ('sum(increase(unpoller_device_wan_receive_errors_total{port="eth1"}[1h]) + increase(unpoller_device_wan_transmit_errors_total{port="eth1"}[1h]))', "WAN errors"),
+            ('sum(increase(unpoller_device_wan_receive_dropped_total{port="eth1"}[1h]) + increase(unpoller_device_wan_transmit_dropped_total{port="eth1"}[1h]))', "WAN dropped")), M, H),
+    ]),
+    ("Throughput & speed", [
+        (ts("WAN throughput", ('max(unpoller_device_wan_receive_rate_bytes{port="eth1"})', "down"), ('max(unpoller_device_wan_transmit_rate_bytes{port="eth1"})', "up"), unit="bytes/sec"), L, H),
+        (ts("Speedtest results (Mbit/s)", ("max(unpoller_speedtest_download_mbps)", "down"), ("max(unpoller_speedtest_upload_mbps)", "up"), ("max(unpoller_speedtest_latency_ms)", "latency ms")), L, H),
+    ]),
+    ("DNS", [
+        (ts("AdGuard upstream response time", ("avg by (upstream) (adguard_top_upstreams_avg_response_time_seconds)", "{{upstream}}"), unit="seconds"), L, H),
+        (ts("Express-7 DNS monitor", ('max by (target) (unpoller_device_wan_monitor_latency_average_seconds{monitor_type="dns"})', "{{target}}"), unit="seconds"), L, H),
     ]),
 ])
 
