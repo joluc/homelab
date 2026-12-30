@@ -198,7 +198,7 @@ spec:
       kind: Panel
       spec:
         display:
-          name: Maersk vessels (last speed, 24h)
+          name: Largest Maersk vessels
         plugin:
           kind: Table
           spec:
@@ -206,7 +206,7 @@ spec:
             - name: vessel_name
               header: Vessel
             - name: value
-              header: Speed kn
+              header: TEU
               format:
                 unit: decimal
             - name: timestamp
@@ -218,7 +218,7 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: topk(15, max by (vessel_name) (last_over_time(maersk_vessel_speed_over_ground_knots[24h])))
+                query: topk(15, max by (vessel_name) (maersk_vessel_capacity_teu))
     r3p0:
       kind: Panel
       spec:
@@ -292,8 +292,8 @@ spec:
               kind: PrometheusTimeSeriesQuery
               spec:
                 datasource: *id001
-                query: time() - max(maersk_ais_last_message_timestamp_seconds)
-                seriesNameFormat: maersk AIS
+                query: time() - max(maersk_last_refresh_timestamp_seconds)
+                seriesNameFormat: maersk fleet
   layouts:
   - kind: Grid
     spec:

@@ -4,13 +4,14 @@ maersk-exporter:
 
   image:
     repository: ghcr.io/joluc/maersk-exporter
-    tag: "1.0.1"
+    tag: "1.1.0"
 
   config:
     vesselNameFilter: "MAERSK"
     vesselsRefreshInterval: "30m"
     requestTimeout: "30s"
 
+  # No aisstream key (aisstream.io shuts down 2026-12-31): AIS positions are off, fleet metadata only.
   credentials:
     existingSecret: ""
 

@@ -441,19 +441,15 @@ spec:
             description: |
               A kernel oom-kill line did not match the exporter's cgroup pattern: either a host process (system.slice)
               or a new cgroup layout. The exporter logs the full line: kubectl -n oomkill-exporter logs {{`{{ $labels.pod }}`}}
-        - alert: MaerskAISStreamSilent
-          expr: |
-            (time() - maersk_ais_last_message_timestamp_seconds > 900)
-            or
-            (increase(maersk_ais_messages_total[30m]) == 0)
-          for: 15m
+        - alert: MaerskFleetRefreshFailing
+          expr: maersk_up == 0
+          for: 2h
           labels:
             severity: warning
           annotations:
-            summary: "maersk-exporter has received no AIS messages for 15m+"
+            summary: "maersk-exporter cannot refresh the fleet from the Maersk Vessels API for 2h+"
             description: |
-              The aisstream.io websocket delivers nothing, even after the exporter's own reconnects
-              (maersk_ais_stalls_total). Positions are going stale. Check the API key and
+              Vessel metadata is going stale. Check the consumer key and
               kubectl -n maersk-exporter logs deploy/maersk-exporter
 
     # ----------------------------------------------------------------------

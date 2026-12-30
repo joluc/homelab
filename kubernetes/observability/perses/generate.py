@@ -357,14 +357,14 @@ dashboard("home", "feeds", "Data feeds (weather, water, transit, ships)", [
         (ts("Copenhagen metro: active services", ("max by (line) (cph_metro_active_services)", "{{line}}")), M, H),
         (table("Icebreakers", "max by (vessel_name, country) (icebreaker_speed_over_ground_knots)",
                [("vessel_name", "Vessel", None), ("country", "Country", None), ("value", "Speed kn", "decimal")]), M, H),
-        (table("Maersk vessels (last speed, 24h)", "topk(15, max by (vessel_name) (last_over_time(maersk_vessel_speed_over_ground_knots[24h])))",
-               [("vessel_name", "Vessel", None), ("value", "Speed kn", "decimal")]), M, H),
+        (table("Largest Maersk vessels", "topk(15, max by (vessel_name) (maersk_vessel_capacity_teu))",
+               [("vessel_name", "Vessel", None), ("value", "TEU", "decimal")]), M, H),
     ]),
     ("Exporters", [
         (table("Exporter health", 'max by (job) (up{job=~"weather.*|badevand.*|cph-metro.*|icebreaker.*|maersk.*"})',
                [("job", "Exporter", None), ("value", "Up", "decimal")]), L, 8),
         (ts("Data age", ("max(weather_cache_age_seconds)", "weather"), ("max(badevand_cache_age_seconds)", "badevand"),
-            ("max(icebreaker_report_age_seconds)", "icebreaker"), ("time() - max(maersk_ais_last_message_timestamp_seconds)", "maersk AIS"), unit="seconds"), L, 8),
+            ("max(icebreaker_report_age_seconds)", "icebreaker"), ("time() - max(maersk_last_refresh_timestamp_seconds)", "maersk fleet"), unit="seconds"), L, 8),
     ]),
 ])
 
