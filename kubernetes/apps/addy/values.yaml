@@ -7,7 +7,7 @@ image:
   pullPolicy: IfNotPresent
 
 mariadb:
-  image: mariadb:11.8.10
+  image: mariadb:13.1.2
   resources:
     requests:
       cpu: 50m
