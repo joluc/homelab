@@ -1,6 +1,6 @@
 image:
   repository: n8nio/n8n
-  tag: "3.8.2"
+  tag: "3.8.6"
 
 ingress:
   enabled: true
