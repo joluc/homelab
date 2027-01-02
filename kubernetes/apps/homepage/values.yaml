@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/gethomepage/homepage
-  tag: v2.11.0
+  tag: v2.11.1
 
 # Behind the tailscale-only allowlist (no login in Homepage). AdGuard rewrites it to
 # control-01's Tailscale IP, Caddy serves it (subdomain list in ansible playbook 03).

@@ -31,7 +31,7 @@ resources:
 metrics:
   enabled: true
   postfixExporter:
-    image: ghcr.io/hsn723/postfix_exporter:0.21.3-minimal
+    image: ghcr.io/hsn723/postfix_exporter:0.21.4-minimal
   sqlExporter:
     image: burningalchemist/sql_exporter:0.25.1
   # Per-alias series put alias addresses into Prometheus/Thanos as labels. Off: totals only.

@@ -5,7 +5,7 @@
 # exporter skips free-plan zones entirely, and all zones here are on the free plan.
 image:
   repository: python
-  tag: 3.13-alpine
+  tag: 3.15-alpine
 
 scrapeInterval: 300
 

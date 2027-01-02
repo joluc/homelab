@@ -1,6 +1,6 @@
 image:
   repository: bellamy/wallos
-  tag: 6.2.1
+  tag: 6.4.0
 
 # Public, login only via Pocket ID (subdomain list in ansible playbook 03).
 host: subs.joluc.de
