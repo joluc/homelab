@@ -5,5 +5,5 @@ description: Shared PostgreSQL Config
 
 dependencies:
   - name: postgresql
-    version: 18.12.34
+    version: 19.0.0
     repository: https://charts.bitnami.com/bitnami
